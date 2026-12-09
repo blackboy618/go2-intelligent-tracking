@@ -6,6 +6,20 @@ ROS 2 Humble system for autonomous target detection, Camera-LiDAR 3D tracking, o
 
 本仓库 Fork 自 [ZENGSZ27/go2-intelligent-tracking](https://github.com/ZENGSZ27/go2-intelligent-tracking)，保留上游项目和提交历史。
 
+### Go2 V2 跟随仿真优化与复测
+
+我调整了 Gazebo 相机配置、CPU 推理分辨率和 Fast DDS 图像传输，调校了仿真跟随控制，并补齐了离线复测脚本与结果。 [上游提交 `259e7e5`](https://github.com/ZENGSZ27/go2-intelligent-tracking/commit/259e7e54ae1ee7c904137ed60331554d5e823710)
+
+以下数据来自 VMware Ubuntu 22.04.5、ROS 2 Humble 和 Gazebo Classic 11 上的 **CPU 直线跟随（1a）**。 [复测记录](docs/V2_TRACKING_BASELINE_2026-12-08.md) · [优化前 JSON](go2_tests/results/2026-12-08_vmware_cpu_1a.json) · [优化后 JSON](go2_tests/results/2026-12-08_vmware_cpu_1a_optimized.json)
+
+| 指标 | 优化前 | 优化后 |
+| --- | ---: | ---: |
+| 视觉消息频率 | 1.01 FPS | 11.20 FPS |
+| 平均跟随距离偏差 | 1.751 m | 0.314 m |
+| 通过的验收断言 | 7/11 | 11/11 |
+
+### 行人倒地识别与 Go2 鸣笛
+
 我在上游协作分支贡献了**行人倒地识别与 Go2 鸣笛联动**。这项功能使用官方 YOLOv8n-Pose，识别「看到人摔倒」和「发现时已经倒地」，并将疑似倒地事件发到网页和 Go2 鸣笛节点。 [上游提交 `1c94318`](https://github.com/ZENGSZ27/go2-intelligent-tracking/commit/1c943180d0caad94b5bd81a3da16d57a1673097b)
 
 [运行步骤与模型权重下载](#35-human-fall-detection-and-go2-speaker)
