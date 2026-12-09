@@ -2,6 +2,14 @@
 
 ROS 2 Humble system for autonomous target detection, Camera-LiDAR 3D tracking, occlusion re-identification, local obstacle avoidance, hand-gesture interaction, and real-time web supervision on **Unitree Go2 EDU** (Gazebo Classic 11 simulation, MuJoCo step-sim, and physical hardware via Unitree SDK2).
 
+## 项目来源与我的贡献
+
+本仓库 Fork 自 [ZENGSZ27/go2-intelligent-tracking](https://github.com/ZENGSZ27/go2-intelligent-tracking)，保留上游项目和提交历史。
+
+我在上游协作分支贡献了**行人倒地识别与 Go2 鸣笛联动**。这项功能使用官方 YOLOv8n-Pose，识别「看到人摔倒」和「发现时已经倒地」，并将疑似倒地事件发到网页和 Go2 鸣笛节点。 [上游提交 `1c94318`](https://github.com/ZENGSZ27/go2-intelligent-tracking/commit/1c943180d0caad94b5bd81a3da16d57a1673097b)
+
+[运行步骤与模型权重下载](#35-human-fall-detection-and-go2-speaker)
+
 ---
 
 ## 1. System Versions & Capabilities
