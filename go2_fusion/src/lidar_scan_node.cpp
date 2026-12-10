@@ -10,6 +10,7 @@
 #include "geometry_msgs/msg/point.hpp"
 #include "geometry_msgs/msg/point_stamped.hpp"
 #include "go2_fusion/lidar_processing.hpp"
+#include "go2_fusion/point_cloud_layout.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include "sensor_msgs/msg/laser_scan.hpp"
 #include "sensor_msgs/msg/point_cloud2.hpp"
@@ -115,25 +116,47 @@ class LidarScanNode : public rclcpp::Node {
     }
   }
 
+  void publishScan(const builtin_interfaces::msg::Time& stamp, const std::vector<float>& ranges) {
+    constexpr double kPi = 3.14159265358979323846;
+    const int rays = std::max(1, filter_cfg_.num_rays);
+    const double angle_inc = (2.0 * kPi) / static_cast<double>(rays);
+    sensor_msgs::msg::LaserScan scan;
+    scan.header.stamp = stamp;
+    scan.header.frame_id = target_frame_;
+    scan.angle_min = static_cast<float>(-kPi);
+    scan.angle_increment = static_cast<float>(angle_inc);
+    scan.angle_max = static_cast<float>(-kPi + (rays - 1) * angle_inc);
+    scan.time_increment = 0.0f;
+    scan.scan_time = static_cast<float>(scan_time_sec_);
+    scan.range_min = static_cast<float>(filter_cfg_.range_min);
+    scan.range_max = static_cast<float>(filter_cfg_.range_max);
+    scan.ranges = ranges;
+    scan_pub_->publish(scan);
+  }
+
   void cloudCallback(const sensor_msgs::msg::PointCloud2::ConstSharedPtr msg) {
-    sensor_msgs::msg::PointCloud2 cloud_tf;
-    if (msg->header.frame_id.empty() || msg->header.frame_id == target_frame_) {
-      cloud_tf = *msg;
-    } else {
-      geometry_msgs::msg::TransformStamped tf_stamped;
-      if (!lookupTransformWithFallback(target_frame_, msg->header.frame_id, msg->header.stamp, tf_stamped)) {
-        RCLCPP_WARN_THROTTLE(
-            get_logger(), *get_clock(), 2000,
-            "TF transform %s -> %s unavailable",
-            msg->header.frame_id.c_str(), target_frame_.c_str());
-        return;
-      }
-      tf2::doTransform(*msg, cloud_tf, tf_stamped);
+    if (!hasPackedXyz(*msg)) {
+      publishScan(msg->header.stamp, {});
+      return;
     }
 
+    sensor_msgs::msg::PointCloud2 cloud_tf;
     std::vector<Point3f> points;
-    points.reserve(static_cast<size_t>(cloud_tf.width) * cloud_tf.height);
     try {
+      if (msg->header.frame_id.empty() || msg->header.frame_id == target_frame_) {
+        cloud_tf = *msg;
+      } else {
+        geometry_msgs::msg::TransformStamped tf_stamped;
+        if (!lookupTransformWithFallback(target_frame_, msg->header.frame_id, msg->header.stamp, tf_stamped)) {
+          RCLCPP_WARN_THROTTLE(
+              get_logger(), *get_clock(), 2000,
+              "TF transform %s -> %s unavailable",
+              msg->header.frame_id.c_str(), target_frame_.c_str());
+          return;
+        }
+        tf2::doTransform(*msg, cloud_tf, tf_stamped);
+      }
+      points.reserve(static_cast<size_t>(cloud_tf.width) * cloud_tf.height);
       sensor_msgs::PointCloud2ConstIterator<float> iter_x(cloud_tf, "x");
       sensor_msgs::PointCloud2ConstIterator<float> iter_y(cloud_tf, "y");
       sensor_msgs::PointCloud2ConstIterator<float> iter_z(cloud_tf, "z");
@@ -144,28 +167,14 @@ class LidarScanNode : public rclcpp::Node {
       RCLCPP_WARN_THROTTLE(
           get_logger(), *get_clock(), 2000,
           "PointCloud2 xyz read failed: %s", ex.what());
+      publishScan(msg->header.stamp, {});
       return;
     }
 
     const ScanProjectionResult proj = processPointsToScan(points, filter_cfg_);
 
     // 1. Publish 2D LaserScan
-    constexpr double kPi = 3.14159265358979323846;
-    const int rays = std::max(1, filter_cfg_.num_rays);
-    const double angle_inc = (2.0 * kPi) / static_cast<double>(rays);
-
-    sensor_msgs::msg::LaserScan scan;
-    scan.header.stamp = msg->header.stamp;
-    scan.header.frame_id = target_frame_;
-    scan.angle_min = static_cast<float>(-kPi);
-    scan.angle_increment = static_cast<float>(angle_inc);
-    scan.angle_max = static_cast<float>(-kPi + (rays - 1) * angle_inc);
-    scan.time_increment = 0.0f;
-    scan.scan_time = static_cast<float>(scan_time_sec_);
-    scan.range_min = static_cast<float>(filter_cfg_.range_min);
-    scan.range_max = static_cast<float>(filter_cfg_.range_max);
-    scan.ranges = proj.ranges;
-    scan_pub_->publish(scan);
+    publishScan(msg->header.stamp, proj.ranges);
 
     // 2. Publish filtered 3D obstacle PointCloud2 in base_footprint
     publishObstacleCloud(msg->header.stamp, proj.downsampled_points);

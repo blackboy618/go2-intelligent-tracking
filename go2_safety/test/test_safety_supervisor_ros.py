@@ -75,14 +75,18 @@ def test_safety_supervisor_ros_watchdogs_estop_and_nan():
     target_pub = probe.create_publisher(TargetState, '/test_safety/target', cmd_qos)
     estop_client = probe.create_client(SafetyEstop, '/test_safety/estop')
 
-    def pub_clear_scan():
+    def pub_scan(ranges):
         s = LaserScan()
         s.angle_min = -math.pi
         s.angle_increment = 2.0 * math.pi / 36.0
+        s.angle_max = -math.pi + 35.0 * s.angle_increment
         s.range_min = 0.10
         s.range_max = 15.0
-        s.ranges = [4.0] * 36
+        s.ranges = ranges
         scan_pub.publish(s)
+
+    def pub_clear_scan():
+        pub_scan([4.0] * 36)
 
     def pub_cmd(vx, vy=0.0, wz=0.0):
         t = Twist()
@@ -138,6 +142,22 @@ def test_safety_supervisor_ros_watchdogs_estop_and_nan():
             executor,
             lambda: not latest_status[-1].sensor_timeout and latest_cmd[-1].linear.x > 0.05,
             on_tick=lambda: (pub_clear_scan(), pub_cmd(0.30)),
+        )
+
+        # A stream of empty scans must stop motion even with fresh commands.
+        assert _spin_until(
+            executor,
+            lambda: (
+                latest_status[-1].active_reason == 'SENSOR_INVALID_SCAN'
+                and not latest_status[-1].cmd_timeout
+                and latest_cmd[-1].linear.x == 0.0
+            ),
+            on_tick=lambda: (pub_scan([]), pub_cmd(0.30)),
+        )
+        assert _spin_until(
+            executor,
+            lambda: not latest_status[-1].sensor_timeout and latest_cmd[-1].linear.x > 0.05,
+            on_tick=lambda: (pub_scan([math.inf] * 36), pub_cmd(0.30)),
         )
 
         # 5. E-stop engage & release requires fresh command

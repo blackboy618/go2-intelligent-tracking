@@ -5,6 +5,8 @@ import math
 import os
 import subprocess
 import sys
+from threading import Lock
+from types import SimpleNamespace
 
 from ament_index_python.packages import get_package_share_directory
 
@@ -79,6 +81,38 @@ def test_load_dynamic_obstacle_radii_alignment():
     assert with_distractor[1:] == without_distractor
 
 
+def test_distance_error_is_missing_until_a_valid_measurement_arrives():
+    from go2_interfaces.msg import TargetState
+    from go2_tests.metrics_collector import BenchmarkMonitorNode
+
+    monitor = SimpleNamespace(
+        _lock=Lock(), samples=[], det_wall_times=[], cmd_wall_times=[],
+        cam_to_det_latencies_ms=[], det_to_fusion_latencies_ms=[],
+        e2e_control_latencies_ms=[], dash_visual_fps=[], dash_control_hz=[],
+        dash_latency_ms=[], behavior_history=[], counts={'target': 0},
+        _fused_distances={}, _recording=True, window_start_sim=10.0,
+        _det_wall_by_stamp={}, _img_wall_by_stamp={},
+    )
+    target = TargetState(distance=1.20, distance_valid=True)
+    target.header.stamp.sec = 9
+    BenchmarkMonitorNode._on_target(monitor, target)
+    target.header.stamp.sec = 11
+    target.distance = math.inf
+    BenchmarkMonitorNode._on_target(monitor, target)
+    metrics = BenchmarkMonitorNode.summarize_window(monitor)
+    assert metrics['avg_fused_distance_error_m'] is None
+    assert metrics['max_fused_distance_error_m'] is None
+    assert metrics['fused_distance_frames'] == 0
+
+    target.distance = 1.20
+    BenchmarkMonitorNode._on_target(monitor, target)
+    BenchmarkMonitorNode._on_target(monitor, target)
+    metrics = BenchmarkMonitorNode.summarize_window(monitor)
+    assert metrics['avg_fused_distance_error_m'] == 0.0
+    assert metrics['max_fused_distance_error_m'] == 0.0
+    assert metrics['fused_distance_frames'] == 1
+
+
 def test_benchmark_launch_accepts_cpu_sim_overrides(monkeypatch):
     from go2_tests.benchmark_runner import _sim_launch_cmd
 
@@ -95,6 +129,10 @@ def test_benchmark_launch_accepts_cpu_sim_overrides(monkeypatch):
         'perception_device:=cpu',
         'perception_imgsz:=320',
     }.issubset(command)
+
+    monkeypatch.setenv('GO2_E2E_PERCEPTION_IMGSZ', '')
+    command = _sim_launch_cmd(world='tracking_dynamic', trajectory='static')
+    assert not any(arg.startswith('perception_imgsz:=') for arg in command)
 
 
 def test_benchmark_cleanup_leaves_unrelated_process_alive(tmp_path):

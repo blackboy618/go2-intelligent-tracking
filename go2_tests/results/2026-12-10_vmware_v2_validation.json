@@ -1,0 +1,2135 @@
+{
+  "base_commit": "259e7e5",
+  "date": "2026-12-10",
+  "platform": "VMware Ubuntu 22.04.5, ROS 2 Humble, Gazebo Classic, CPU",
+  "colcon_test_result": {
+    "tests": 145,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "lidar_pipeline_probe": {
+    "exit_code": 0,
+    "samples": [
+      {
+        "input": "valid clear scan",
+        "scan_rays": 360,
+        "safety_reason": "OK",
+        "vx_mps": 0.023200724999924205
+      },
+      {
+        "input": "truncated XYZ",
+        "scan_rays": 0,
+        "safety_reason": "SENSOR_INVALID_SCAN",
+        "vx_mps": 0.0
+      },
+      {
+        "input": "valid scan recovery",
+        "scan_rays": 360,
+        "safety_reason": "OK",
+        "vx_mps": 0.029924575500217543
+      },
+      {
+        "input": "wrong XYZ field type",
+        "scan_rays": 0,
+        "safety_reason": "SENSOR_INVALID_SCAN",
+        "vx_mps": 0.0
+      },
+      {
+        "input": "valid scan recovery",
+        "scan_rays": 360,
+        "safety_reason": "OK",
+        "vx_mps": 0.029974512000080722
+      },
+      {
+        "input": "all NaN",
+        "scan_rays": 0,
+        "safety_reason": "SENSOR_INVALID_SCAN",
+        "vx_mps": 0.0
+      },
+      {
+        "input": "valid scan recovery",
+        "scan_rays": 360,
+        "safety_reason": "OK",
+        "vx_mps": 0.030186524999749054
+      },
+      {
+        "input": "empty cloud",
+        "scan_rays": 0,
+        "safety_reason": "SENSOR_INVALID_SCAN",
+        "vx_mps": 0.0
+      },
+      {
+        "input": "valid scan recovery",
+        "scan_rays": 360,
+        "safety_reason": "OK",
+        "vx_mps": 0.02998575899982825
+      }
+    ]
+  },
+  "profile_overrides": {
+    "verified-cpu-5-": "Default launch resolved to 480 px and 0.35 m",
+    "experiment-champ-3-cap-": "QA-only planner forward limit 0.34 m/s",
+    "experiment-champ-5-480-": "QA-only 480 px and 0.35 m dynamic margin"
+  },
+  "notes": [
+    "The experimental CHAMP configurations are measured separately from the default configuration.",
+    "Fused distance errors use distinct valid frames captured during the window.",
+    "Collision counts are negative-clearance samples from the benchmark footprint model.",
+    "Scenario 8a uses Nav2 MPPI. Scenario 8b uses mocks with hardware transmission disabled."
+  ],
+  "comparison_runs_before_final_benchmark_changes": {
+    "cpu-5": {
+      "generated_at_utc": "2026-12-10T09:45:35.160337+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "kinematic",
+        "sim_camera_profile": "standard",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": "640",
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "105",
+        "scenario_filter": "5"
+      },
+      "metrics": {
+        "visual_fps": 6.66,
+        "tracked_ratio": 0.811,
+        "min_obstacle_clearance_m": -0.128,
+        "collision_samples": 102,
+        "distractor_switch_samples": 0,
+        "target_eval_samples": 103
+      },
+      "passed": false,
+      "failed_assertions": [
+        "collisions_zero",
+        "min_clearance_positive"
+      ],
+      "dynamic_margin_m": 0.23
+    },
+    "trace-640": {
+      "generated_at_utc": "2026-12-10T09:47:55.369781+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "kinematic",
+        "sim_camera_profile": "standard",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": "640",
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "107",
+        "scenario_filter": "5"
+      },
+      "metrics": {
+        "visual_fps": 6.66,
+        "tracked_ratio": 0.88,
+        "min_obstacle_clearance_m": -0.008,
+        "collision_samples": 12,
+        "distractor_switch_samples": 0,
+        "target_eval_samples": 118
+      },
+      "passed": false,
+      "failed_assertions": [
+        "collisions_zero",
+        "min_clearance_positive"
+      ],
+      "dynamic_margin_m": 0.23
+    },
+    "final-cpu-5-640": {
+      "generated_at_utc": "2026-12-10T09:51:20.065752+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "kinematic",
+        "sim_camera_profile": "standard",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": "640",
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "106",
+        "scenario_filter": "5"
+      },
+      "metrics": {
+        "visual_fps": 6.79,
+        "tracked_ratio": 0.558,
+        "min_obstacle_clearance_m": 0.541,
+        "collision_samples": 0,
+        "distractor_switch_samples": 1,
+        "target_eval_samples": 58
+      },
+      "passed": false,
+      "failed_assertions": [
+        "tracked_ratio_ge_0_80",
+        "no_switch_to_distractor"
+      ],
+      "dynamic_margin_m": 0.23
+    },
+    "final-cpu-5-480": {
+      "generated_at_utc": "2026-12-10T09:51:51.277274+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "kinematic",
+        "sim_camera_profile": "standard",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": "480",
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "106",
+        "scenario_filter": "5"
+      },
+      "metrics": {
+        "visual_fps": 7.36,
+        "tracked_ratio": 0.833,
+        "min_obstacle_clearance_m": 0.196,
+        "collision_samples": 0,
+        "distractor_switch_samples": 0,
+        "target_eval_samples": 132
+      },
+      "passed": true,
+      "failed_assertions": [],
+      "dynamic_margin_m": 0.23
+    },
+    "tune-480-5-0.23-1": {
+      "generated_at_utc": "2026-12-10T09:54:14.645805+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "kinematic",
+        "sim_camera_profile": "standard",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": "480",
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "108",
+        "scenario_filter": "5"
+      },
+      "metrics": {
+        "visual_fps": 7.48,
+        "tracked_ratio": 0.76,
+        "min_obstacle_clearance_m": 0.215,
+        "collision_samples": 0,
+        "distractor_switch_samples": 0,
+        "target_eval_samples": 120
+      },
+      "passed": false,
+      "failed_assertions": [
+        "tracked_ratio_ge_0_80"
+      ],
+      "dynamic_margin_m": 0.23
+    },
+    "tune-480-5-0.23-2": {
+      "generated_at_utc": "2026-12-10T09:54:45.514908+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "kinematic",
+        "sim_camera_profile": "standard",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": "480",
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "108",
+        "scenario_filter": "5"
+      },
+      "metrics": {
+        "visual_fps": 7.65,
+        "tracked_ratio": 0.805,
+        "min_obstacle_clearance_m": 0.191,
+        "collision_samples": 0,
+        "distractor_switch_samples": 0,
+        "target_eval_samples": 131
+      },
+      "passed": true,
+      "failed_assertions": [],
+      "dynamic_margin_m": 0.23
+    },
+    "tune-480-5-0.35-1": {
+      "generated_at_utc": "2026-12-10T09:55:16.557882+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "kinematic",
+        "sim_camera_profile": "standard",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": "480",
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "108",
+        "scenario_filter": "5"
+      },
+      "metrics": {
+        "visual_fps": 7.63,
+        "tracked_ratio": 0.845,
+        "min_obstacle_clearance_m": 0.213,
+        "collision_samples": 0,
+        "distractor_switch_samples": 0,
+        "target_eval_samples": 139
+      },
+      "passed": true,
+      "failed_assertions": [],
+      "dynamic_margin_m": 0.35
+    },
+    "tune-480-5-0.35-2": {
+      "generated_at_utc": "2026-12-10T09:55:47.239123+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "kinematic",
+        "sim_camera_profile": "standard",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": "480",
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "108",
+        "scenario_filter": "5"
+      },
+      "metrics": {
+        "visual_fps": 7.79,
+        "tracked_ratio": 0.824,
+        "min_obstacle_clearance_m": 0.158,
+        "collision_samples": 0,
+        "distractor_switch_samples": 0,
+        "target_eval_samples": 138
+      },
+      "passed": true,
+      "failed_assertions": [],
+      "dynamic_margin_m": 0.35
+    }
+  },
+  "regression_runs": {
+    "release-cpu-1a": {
+      "generated_at_utc": "2026-12-10T10:03:40.884799+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "kinematic",
+        "sim_camera_profile": "compact",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": "320",
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "106",
+        "scenario_filter": "1a"
+      },
+      "summary": {
+        "total_scenarios": 1,
+        "passed": 1,
+        "failed": 0,
+        "all_passed": true
+      },
+      "scenarios": [
+        {
+          "name": "1a_straight_tracking",
+          "passed": true,
+          "summary": "sim=15.0s disp=5.05m fps=11.2 ctrl=50.0Hz p2c=97.2ms derr=0.321m",
+          "metrics": {
+            "samples": 750,
+            "visual_fps": 11.16,
+            "dashboard_visual_fps": 11.191,
+            "control_hz": 50.0,
+            "dashboard_control_hz": 50.002,
+            "camera_to_perception_ms": 87.603,
+            "perception_to_fusion_ms": 0.859,
+            "perception_to_control_ms": 97.234,
+            "dashboard_latency_ms": 39.473,
+            "avg_fused_distance_error_m": 0.321,
+            "max_fused_distance_error_m": 1.01,
+            "fused_distance_frames": 179,
+            "avg_gt_surface_distance_error_m": 0.283,
+            "avg_abs_bearing_rad": 0.0,
+            "robot_displacement_m": 5.047,
+            "max_abs_y_m": 0.0,
+            "yaw_span_rad": 0.0,
+            "tracked_ratio": 1.0,
+            "behavior_states_visited": [
+              1
+            ],
+            "min_obstacle_clearance_m": 3.64,
+            "collision_samples": 0,
+            "counts": {
+              "camera": 180,
+              "scan": 178,
+              "odom": 750,
+              "target_gt": 299,
+              "obstacles_gt": 0,
+              "detections": 180,
+              "target": 180,
+              "predicted": 0,
+              "behavior": 299,
+              "safety": 270,
+              "gesture": 0,
+              "control_cmd": 809,
+              "cmd_vel": 808,
+              "dashboard_metrics": 150,
+              "nav_status": 323,
+              "sport_status": 0
+            },
+            "det_to_cam_ratio": 1.0
+          },
+          "assertions": {
+            "locked_target_id_valid": true,
+            "visual_fps_ge_8": true,
+            "perception_throughput_ge_90pct": true,
+            "control_hz_ge_35": true,
+            "perception_to_control_ms_lt_250": true,
+            "avg_fused_distance_error_lt_0_35": true,
+            "robot_displacement_ge_1_5": true,
+            "tracked_ratio_ge_0_85": true,
+            "collisions_zero": true,
+            "dashboard_metrics_active": true,
+            "dashboard_http_ok": true
+          }
+        }
+      ]
+    },
+    "release-cpu-1b": {
+      "generated_at_utc": "2026-12-10T10:04:04.536294+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "kinematic",
+        "sim_camera_profile": "compact",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": "320",
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "106",
+        "scenario_filter": "1b"
+      },
+      "summary": {
+        "total_scenarios": 1,
+        "passed": 1,
+        "failed": 0,
+        "all_passed": true
+      },
+      "scenarios": [
+        {
+          "name": "1b_stop_and_go_tracking",
+          "passed": true,
+          "summary": "disp=3.09m stop_cmd=0.031m/s stop_odom=0.033m/s derr=0.263m",
+          "metrics": {
+            "samples": 700,
+            "visual_fps": 11.19,
+            "dashboard_visual_fps": 0.0,
+            "control_hz": 50.01,
+            "dashboard_control_hz": 0.0,
+            "camera_to_perception_ms": 81.711,
+            "perception_to_fusion_ms": 0.767,
+            "perception_to_control_ms": 92.079,
+            "dashboard_latency_ms": 0.0,
+            "avg_fused_distance_error_m": 0.263,
+            "max_fused_distance_error_m": 0.869,
+            "fused_distance_frames": 167,
+            "avg_gt_surface_distance_error_m": 0.238,
+            "avg_abs_bearing_rad": 0.0,
+            "robot_displacement_m": 3.087,
+            "max_abs_y_m": 0.0,
+            "yaw_span_rad": 0.0,
+            "tracked_ratio": 1.0,
+            "behavior_states_visited": [
+              1
+            ],
+            "min_obstacle_clearance_m": 3.64,
+            "collision_samples": 0,
+            "counts": {
+              "camera": 168,
+              "scan": 166,
+              "odom": 700,
+              "target_gt": 279,
+              "obstacles_gt": 0,
+              "detections": 168,
+              "target": 168,
+              "predicted": 0,
+              "behavior": 279,
+              "safety": 250,
+              "gesture": 0,
+              "control_cmd": 752,
+              "cmd_vel": 752,
+              "dashboard_metrics": 0,
+              "nav_status": 300,
+              "sport_status": 0
+            },
+            "stop_phase_samples": 190,
+            "stop_phase_mean_cmd_mps": 0.031,
+            "stop_phase_mean_odom_mps": 0.033
+          },
+          "assertions": {
+            "robot_displacement_ge_0_8": true,
+            "tracked_ratio_ge_0_85": true,
+            "stop_phase_sampled": true,
+            "stop_phase_cmd_settled": true,
+            "stop_phase_odom_settled": true,
+            "avg_fused_distance_error_lt_0_35": true
+          }
+        }
+      ]
+    },
+    "release-cpu-2": {
+      "generated_at_utc": "2026-12-10T10:04:36.679084+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "kinematic",
+        "sim_camera_profile": "compact",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": "320",
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "106",
+        "scenario_filter": "2"
+      },
+      "summary": {
+        "total_scenarios": 1,
+        "passed": 1,
+        "failed": 0,
+        "all_passed": true
+      },
+      "scenarios": [
+        {
+          "name": "2_curve_tracking",
+          "passed": true,
+          "summary": "tracked=99.5% yaw_span=0.74rad mean_|bearing|=0.050rad derr=0.120m",
+          "metrics": {
+            "samples": 1100,
+            "visual_fps": 11.27,
+            "dashboard_visual_fps": 0.0,
+            "control_hz": 50.0,
+            "dashboard_control_hz": 0.0,
+            "camera_to_perception_ms": 79.827,
+            "perception_to_fusion_ms": 0.79,
+            "perception_to_control_ms": 90.185,
+            "dashboard_latency_ms": 0.0,
+            "avg_fused_distance_error_m": 0.12,
+            "max_fused_distance_error_m": 0.773,
+            "fused_distance_frames": 262,
+            "avg_gt_surface_distance_error_m": 0.093,
+            "avg_abs_bearing_rad": 0.05,
+            "robot_displacement_m": 5.377,
+            "max_abs_y_m": 1.419,
+            "yaw_span_rad": 0.739,
+            "tracked_ratio": 0.995,
+            "behavior_states_visited": [
+              1,
+              2,
+              1
+            ],
+            "min_obstacle_clearance_m": 3.64,
+            "collision_samples": 0,
+            "counts": {
+              "camera": 264,
+              "scan": 262,
+              "odom": 1100,
+              "target_gt": 439,
+              "obstacles_gt": 0,
+              "detections": 264,
+              "target": 264,
+              "predicted": 2,
+              "behavior": 439,
+              "safety": 391,
+              "gesture": 0,
+              "control_cmd": 1172,
+              "cmd_vel": 1172,
+              "dashboard_metrics": 0,
+              "nav_status": 469,
+              "sport_status": 0
+            }
+          },
+          "assertions": {
+            "tracked_ratio_ge_0_90": true,
+            "yaw_alignment_ge_0_35_rad": true,
+            "avg_abs_bearing_lt_0_50_rad": true,
+            "robot_displacement_ge_1_5": true,
+            "avg_fused_distance_error_lt_0_40": true,
+            "collisions_zero": true
+          }
+        }
+      ]
+    },
+    "release-cpu-3": {
+      "generated_at_utc": "2026-12-10T10:05:05.322413+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "kinematic",
+        "sim_camera_profile": "standard",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": "640",
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "106",
+        "scenario_filter": "3"
+      },
+      "summary": {
+        "total_scenarios": 1,
+        "passed": 1,
+        "failed": 0,
+        "all_passed": true
+      },
+      "scenarios": [
+        {
+          "name": "3_static_obstacle_avoidance",
+          "passed": true,
+          "summary": "collisions=0 min_clr=0.322m max_|y|=0.782m final_x=5.70m tracked=100.0%",
+          "metrics": {
+            "samples": 899,
+            "visual_fps": 6.89,
+            "dashboard_visual_fps": 0.0,
+            "control_hz": 50.0,
+            "dashboard_control_hz": 0.0,
+            "camera_to_perception_ms": 167.53,
+            "perception_to_fusion_ms": 0.821,
+            "perception_to_control_ms": 177.412,
+            "dashboard_latency_ms": 0.0,
+            "avg_fused_distance_error_m": 1.024,
+            "max_fused_distance_error_m": 1.57,
+            "fused_distance_frames": 135,
+            "avg_gt_surface_distance_error_m": 0.982,
+            "avg_abs_bearing_rad": 0.055,
+            "robot_displacement_m": 5.7,
+            "max_abs_y_m": 0.782,
+            "yaw_span_rad": 0.233,
+            "tracked_ratio": 1.0,
+            "behavior_states_visited": [
+              1
+            ],
+            "min_obstacle_clearance_m": 0.322,
+            "collision_samples": 0,
+            "counts": {
+              "camera": 360,
+              "scan": 214,
+              "odom": 899,
+              "target_gt": 359,
+              "obstacles_gt": 0,
+              "detections": 136,
+              "target": 136,
+              "predicted": 0,
+              "behavior": 359,
+              "safety": 344,
+              "gesture": 0,
+              "control_cmd": 983,
+              "cmd_vel": 983,
+              "dashboard_metrics": 0,
+              "nav_status": 393,
+              "sport_status": 0
+            },
+            "final_robot_x_m": 5.699,
+            "final_behavior_state": 1
+          },
+          "assertions": {
+            "collisions_zero": true,
+            "min_clearance_positive": true,
+            "lateral_bypass_executed": true,
+            "bypassed_and_resumed_forward": true,
+            "tracking_resumed": true
+          }
+        }
+      ]
+    },
+    "release-cpu-4": {
+      "generated_at_utc": "2026-12-10T10:05:47.513192+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "kinematic",
+        "sim_camera_profile": "standard",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": "640",
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "106",
+        "scenario_filter": "4"
+      },
+      "summary": {
+        "total_scenarios": 1,
+        "passed": 1,
+        "failed": 0,
+        "all_passed": true
+      },
+      "scenarios": [
+        {
+          "name": "4_occlusion_and_search_timeout",
+          "passed": true,
+          "summary": "natural=[1, 2, 1, 2, 1, 2, 3, 1] recovery=[1, 2, 3, 1] timeout=[1, 2, 3, 0] final_cmd=[0.0, 0.0, 0.0]",
+          "metrics": {
+            "samples": 1465,
+            "visual_fps": 6.91,
+            "dashboard_visual_fps": 0.0,
+            "control_hz": 50.05,
+            "dashboard_control_hz": 0.0,
+            "camera_to_perception_ms": 164.806,
+            "perception_to_fusion_ms": 0.961,
+            "perception_to_control_ms": 174.532,
+            "dashboard_latency_ms": 0.0,
+            "avg_fused_distance_error_m": 1.898,
+            "max_fused_distance_error_m": 5.197,
+            "fused_distance_frames": 82,
+            "avg_gt_surface_distance_error_m": 0.448,
+            "avg_abs_bearing_rad": 0.089,
+            "robot_displacement_m": 4.333,
+            "max_abs_y_m": 2.219,
+            "yaw_span_rad": 2.381,
+            "tracked_ratio": 0.464,
+            "behavior_states_visited": [
+              1,
+              2,
+              3,
+              1,
+              2,
+              3,
+              0,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              3,
+              1
+            ],
+            "min_obstacle_clearance_m": 0.338,
+            "collision_samples": 0,
+            "counts": {
+              "camera": 586,
+              "scan": 348,
+              "odom": 1465,
+              "target_gt": 340,
+              "obstacles_gt": 0,
+              "detections": 221,
+              "target": 221,
+              "predicted": 114,
+              "behavior": 585,
+              "safety": 535,
+              "gesture": 0,
+              "control_cmd": 1597,
+              "cmd_vel": 1597,
+              "dashboard_metrics": 0,
+              "nav_status": 640,
+              "sport_status": 0
+            },
+            "natural_occlude_states": [
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              3,
+              1
+            ],
+            "natural_predicted_msgs": 114,
+            "controlled_recovery_states": [
+              1,
+              2,
+              3,
+              1
+            ],
+            "timeout_states": [
+              1,
+              2,
+              3,
+              0
+            ],
+            "search_wz_observed": true,
+            "final_cmd_vel_after_timeout": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "final_locked_id_after_timeout": -1
+          },
+          "assertions": {
+            "recovery_saw_occluded_predict": true,
+            "recovery_saw_searching": true,
+            "recovered_back_to_tracking": true,
+            "predicted_target_published": true,
+            "search_yaw_motion_observed": true,
+            "search_timeout_reached_idle": true,
+            "lock_cleared_on_timeout": true,
+            "cmd_vel_zero_on_timeout": true
+          }
+        }
+      ]
+    },
+    "verified-cpu-5-a": {
+      "generated_at_utc": "2026-12-10T10:08:54.042176+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "kinematic",
+        "sim_camera_profile": "standard",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": null,
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "106",
+        "scenario_filter": "5"
+      },
+      "summary": {
+        "total_scenarios": 1,
+        "passed": 1,
+        "failed": 0,
+        "all_passed": true
+      },
+      "scenarios": [
+        {
+          "name": "5_dynamic_multi_target_reid",
+          "passed": true,
+          "summary": "collisions=0 min_clr=0.192m distractor_switches=0 tgt_err=0.203m",
+          "metrics": {
+            "samples": 999,
+            "visual_fps": 7.81,
+            "dashboard_visual_fps": 0.0,
+            "control_hz": 50.04,
+            "dashboard_control_hz": 0.0,
+            "camera_to_perception_ms": 149.055,
+            "perception_to_fusion_ms": 0.758,
+            "perception_to_control_ms": 159.721,
+            "dashboard_latency_ms": 0.0,
+            "avg_fused_distance_error_m": 0.646,
+            "max_fused_distance_error_m": 1.19,
+            "fused_distance_frames": 140,
+            "avg_gt_surface_distance_error_m": 0.653,
+            "avg_abs_bearing_rad": 0.089,
+            "robot_displacement_m": 4.962,
+            "max_abs_y_m": 0.753,
+            "yaw_span_rad": 1.065,
+            "tracked_ratio": 0.835,
+            "behavior_states_visited": [
+              1,
+              2,
+              1,
+              2,
+              3,
+              1,
+              2,
+              1,
+              2,
+              1
+            ],
+            "min_obstacle_clearance_m": 0.192,
+            "collision_samples": 0,
+            "counts": {
+              "camera": 400,
+              "scan": 237,
+              "odom": 999,
+              "target_gt": 399,
+              "obstacles_gt": 399,
+              "detections": 170,
+              "target": 170,
+              "predicted": 64,
+              "behavior": 399,
+              "safety": 384,
+              "gesture": 0,
+              "control_cmd": 1085,
+              "cmd_vel": 1086,
+              "dashboard_metrics": 0,
+              "nav_status": 434,
+              "sport_status": 0
+            },
+            "initial_locked_id": 1,
+            "final_locked_id": 1,
+            "mean_target_world_err_m": 0.203,
+            "distractor_switch_samples": 0,
+            "target_eval_samples": 140
+          },
+          "assertions": {
+            "collisions_zero": true,
+            "min_clearance_positive": true,
+            "tracked_ratio_ge_0_80": true,
+            "target_eval_sampled": true,
+            "no_switch_to_distractor": true,
+            "mean_target_world_err_lt_1_0": true
+          }
+        }
+      ]
+    },
+    "verified-cpu-5-b": {
+      "generated_at_utc": "2026-12-10T10:09:24.728591+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "kinematic",
+        "sim_camera_profile": "standard",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": null,
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "106",
+        "scenario_filter": "5"
+      },
+      "summary": {
+        "total_scenarios": 1,
+        "passed": 1,
+        "failed": 0,
+        "all_passed": true
+      },
+      "scenarios": [
+        {
+          "name": "5_dynamic_multi_target_reid",
+          "passed": true,
+          "summary": "collisions=0 min_clr=0.185m distractor_switches=0 tgt_err=0.206m",
+          "metrics": {
+            "samples": 1000,
+            "visual_fps": 7.67,
+            "dashboard_visual_fps": 0.0,
+            "control_hz": 50.02,
+            "dashboard_control_hz": 0.0,
+            "camera_to_perception_ms": 150.698,
+            "perception_to_fusion_ms": 0.761,
+            "perception_to_control_ms": 159.845,
+            "dashboard_latency_ms": 0.0,
+            "avg_fused_distance_error_m": 0.653,
+            "max_fused_distance_error_m": 1.212,
+            "fused_distance_frames": 138,
+            "avg_gt_surface_distance_error_m": 0.662,
+            "avg_abs_bearing_rad": 0.097,
+            "robot_displacement_m": 4.959,
+            "max_abs_y_m": 0.799,
+            "yaw_span_rad": 1.134,
+            "tracked_ratio": 0.844,
+            "behavior_states_visited": [
+              1,
+              2,
+              1,
+              2,
+              3,
+              1,
+              2,
+              1
+            ],
+            "min_obstacle_clearance_m": 0.185,
+            "collision_samples": 0,
+            "counts": {
+              "camera": 400,
+              "scan": 238,
+              "odom": 1000,
+              "target_gt": 399,
+              "obstacles_gt": 399,
+              "detections": 167,
+              "target": 167,
+              "predicted": 60,
+              "behavior": 399,
+              "safety": 381,
+              "gesture": 0,
+              "control_cmd": 1090,
+              "cmd_vel": 1091,
+              "dashboard_metrics": 0,
+              "nav_status": 436,
+              "sport_status": 0
+            },
+            "initial_locked_id": 1,
+            "final_locked_id": 1,
+            "mean_target_world_err_m": 0.206,
+            "distractor_switch_samples": 0,
+            "target_eval_samples": 139
+          },
+          "assertions": {
+            "collisions_zero": true,
+            "min_clearance_positive": true,
+            "tracked_ratio_ge_0_80": true,
+            "target_eval_sampled": true,
+            "no_switch_to_distractor": true,
+            "mean_target_world_err_lt_1_0": true
+          }
+        }
+      ]
+    },
+    "verified-cpu-5-c": {
+      "generated_at_utc": "2026-12-10T10:09:58.294377+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "kinematic",
+        "sim_camera_profile": "standard",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": null,
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "106",
+        "scenario_filter": "5"
+      },
+      "summary": {
+        "total_scenarios": 1,
+        "passed": 1,
+        "failed": 0,
+        "all_passed": true
+      },
+      "scenarios": [
+        {
+          "name": "5_dynamic_multi_target_reid",
+          "passed": true,
+          "summary": "collisions=0 min_clr=0.177m distractor_switches=0 tgt_err=0.206m",
+          "metrics": {
+            "samples": 999,
+            "visual_fps": 7.72,
+            "dashboard_visual_fps": 0.0,
+            "control_hz": 50.0,
+            "dashboard_control_hz": 0.0,
+            "camera_to_perception_ms": 151.265,
+            "perception_to_fusion_ms": 1.034,
+            "perception_to_control_ms": 161.307,
+            "dashboard_latency_ms": 0.0,
+            "avg_fused_distance_error_m": 0.675,
+            "max_fused_distance_error_m": 1.283,
+            "fused_distance_frames": 137,
+            "avg_gt_surface_distance_error_m": 0.693,
+            "avg_abs_bearing_rad": 0.085,
+            "robot_displacement_m": 4.962,
+            "max_abs_y_m": 0.713,
+            "yaw_span_rad": 1.034,
+            "tracked_ratio": 0.845,
+            "behavior_states_visited": [
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              3,
+              1,
+              2,
+              1,
+              2,
+              1
+            ],
+            "min_obstacle_clearance_m": 0.177,
+            "collision_samples": 0,
+            "counts": {
+              "camera": 400,
+              "scan": 238,
+              "odom": 999,
+              "target_gt": 400,
+              "obstacles_gt": 400,
+              "detections": 168,
+              "target": 168,
+              "predicted": 60,
+              "behavior": 399,
+              "safety": 380,
+              "gesture": 0,
+              "control_cmd": 1086,
+              "cmd_vel": 1086,
+              "dashboard_metrics": 0,
+              "nav_status": 434,
+              "sport_status": 0
+            },
+            "initial_locked_id": 1,
+            "final_locked_id": 1,
+            "mean_target_world_err_m": 0.206,
+            "distractor_switch_samples": 0,
+            "target_eval_samples": 137
+          },
+          "assertions": {
+            "collisions_zero": true,
+            "min_clearance_positive": true,
+            "tracked_ratio_ge_0_80": true,
+            "target_eval_sampled": true,
+            "no_switch_to_distractor": true,
+            "mean_target_world_err_lt_1_0": true
+          }
+        }
+      ]
+    },
+    "release-cpu-6_7": {
+      "generated_at_utc": "2026-12-10T10:06:13.732197+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "kinematic",
+        "sim_camera_profile": "standard",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": "640",
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "106",
+        "scenario_filter": "6_7"
+      },
+      "summary": {
+        "total_scenarios": 2,
+        "passed": 2,
+        "failed": 0,
+        "all_passed": true
+      },
+      "scenarios": [
+        {
+          "name": "6_gesture_and_dashboard_live",
+          "passed": true,
+          "summary": "dash_metrics=104 ws_frames=3 gestures=(PAUSE:True,TRACKING:True,IDLE:True) estop=True",
+          "metrics": {
+            "samples": 524,
+            "visual_fps": 6.02,
+            "dashboard_visual_fps": 18.236,
+            "control_hz": 49.49,
+            "dashboard_control_hz": 50.066,
+            "camera_to_perception_ms": 189.289,
+            "perception_to_fusion_ms": 1.124,
+            "perception_to_control_ms": 200.516,
+            "dashboard_latency_ms": 93.944,
+            "avg_fused_distance_error_m": 0.957,
+            "max_fused_distance_error_m": 1.352,
+            "fused_distance_frames": 68,
+            "avg_gt_surface_distance_error_m": 0.923,
+            "avg_abs_bearing_rad": 0.0,
+            "robot_displacement_m": 2.588,
+            "max_abs_y_m": 0.0,
+            "yaw_span_rad": 0.0,
+            "tracked_ratio": 0.609,
+            "behavior_states_visited": [
+              1,
+              4,
+              1,
+              0,
+              1,
+              5,
+              0
+            ],
+            "min_obstacle_clearance_m": null,
+            "collision_samples": 0,
+            "counts": {
+              "camera": 210,
+              "scan": 124,
+              "odom": 524,
+              "target_gt": 208,
+              "obstacles_gt": 0,
+              "detections": 69,
+              "target": 69,
+              "predicted": 0,
+              "behavior": 209,
+              "safety": 195,
+              "gesture": 322,
+              "control_cmd": 577,
+              "cmd_vel": 573,
+              "dashboard_metrics": 104,
+              "nav_status": 231,
+              "sport_status": 0
+            }
+          },
+          "assertions": {
+            "dashboard_metrics_published": true,
+            "api_health_ok": true,
+            "api_state_tracking_seen": true,
+            "ws_telemetry_frames_ge_3": true,
+            "gesture_pause_transition": true,
+            "gesture_resume_transition": true,
+            "gesture_stop_transition": true,
+            "dashboard_estop_engaged_zero_cmd": true,
+            "dashboard_estop_released": true
+          }
+        },
+        {
+          "name": "7_fault_injection_safety",
+          "passed": true,
+          "summary": "cmd_to=True/True scan_to=True/True estop=True/True",
+          "metrics": {
+            "samples": 140,
+            "visual_fps": 5.98,
+            "dashboard_visual_fps": 18.077,
+            "control_hz": 50.63,
+            "dashboard_control_hz": 50.686,
+            "camera_to_perception_ms": 185.717,
+            "perception_to_fusion_ms": 1.716,
+            "perception_to_control_ms": 196.776,
+            "dashboard_latency_ms": 91.239,
+            "avg_fused_distance_error_m": 1.254,
+            "max_fused_distance_error_m": 1.293,
+            "fused_distance_frames": 17,
+            "avg_gt_surface_distance_error_m": 1.224,
+            "avg_abs_bearing_rad": 0.0,
+            "robot_displacement_m": 0.641,
+            "max_abs_y_m": 0.0,
+            "yaw_span_rad": 0.0,
+            "tracked_ratio": 0.786,
+            "behavior_states_visited": [
+              1,
+              5,
+              0
+            ],
+            "min_obstacle_clearance_m": null,
+            "collision_samples": 0,
+            "counts": {
+              "camera": 57,
+              "scan": 33,
+              "odom": 140,
+              "target_gt": 56,
+              "obstacles_gt": 0,
+              "detections": 19,
+              "target": 19,
+              "predicted": 0,
+              "behavior": 57,
+              "safety": 55,
+              "gesture": 56,
+              "control_cmd": 151,
+              "cmd_vel": 157,
+              "dashboard_metrics": 28,
+              "nav_status": 61,
+              "sport_status": 0
+            }
+          },
+          "assertions": {
+            "cmd_watchdog_triggered_200ms": true,
+            "cmd_watchdog_recovered": true,
+            "scan_timeout_triggered_500ms": true,
+            "scan_timeout_recovered": true,
+            "service_estop_flags_and_zero": true,
+            "service_estop_released": true
+          }
+        }
+      ]
+    },
+    "release-cpu-8a": {
+      "generated_at_utc": "2026-12-10T10:06:38.095020+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "kinematic",
+        "sim_camera_profile": "standard",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": "640",
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "106",
+        "scenario_filter": "8a"
+      },
+      "summary": {
+        "total_scenarios": 1,
+        "passed": 1,
+        "failed": 0,
+        "all_passed": true
+      },
+      "scenarios": [
+        {
+          "name": "8a_nav2_mppi_smoke",
+          "passed": true,
+          "summary": "disp=3.67m tracked=100.0% collisions=0 cmd_vel_pubs=['safety_supervisor_node']",
+          "metrics": {
+            "samples": 600,
+            "visual_fps": 6.23,
+            "dashboard_visual_fps": 0.0,
+            "control_hz": 50.02,
+            "dashboard_control_hz": 0.0,
+            "camera_to_perception_ms": 180.707,
+            "perception_to_fusion_ms": 0.909,
+            "perception_to_control_ms": 189.324,
+            "dashboard_latency_ms": 0.0,
+            "avg_fused_distance_error_m": 0.683,
+            "max_fused_distance_error_m": 0.952,
+            "fused_distance_frames": 81,
+            "avg_gt_surface_distance_error_m": 0.645,
+            "avg_abs_bearing_rad": 0.029,
+            "robot_displacement_m": 3.667,
+            "max_abs_y_m": 0.05,
+            "yaw_span_rad": 0.042,
+            "tracked_ratio": 1.0,
+            "behavior_states_visited": [
+              1
+            ],
+            "min_obstacle_clearance_m": 0.603,
+            "collision_samples": 0,
+            "counts": {
+              "camera": 240,
+              "scan": 142,
+              "odom": 600,
+              "target_gt": 238,
+              "obstacles_gt": 0,
+              "detections": 83,
+              "target": 83,
+              "predicted": 0,
+              "behavior": 239,
+              "safety": 222,
+              "gesture": 0,
+              "control_cmd": 665,
+              "cmd_vel": 666,
+              "dashboard_metrics": 0,
+              "nav_status": 266,
+              "sport_status": 0
+            },
+            "cmd_vel_publishers": [
+              "safety_supervisor_node"
+            ],
+            "latest_nav_status": "{\"mode\":\"v3_mppi_nav2\",\"vx\":0.274,\"vy\":-0.003,\"wz\":0.011,\"bypass_active\":false,\"min_clearance_m\":0.825}"
+          },
+          "assertions": {
+            "single_safety_cmd_vel_authority": true,
+            "nav_status_v3_mppi_active": true,
+            "robot_moved_ge_0_40": true,
+            "tracked_ratio_ge_0_80": true,
+            "collisions_zero": true
+          }
+        }
+      ]
+    },
+    "release-cpu-8b": {
+      "generated_at_utc": "2026-12-10T10:06:44.138722+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "kinematic",
+        "sim_camera_profile": "compact",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": "320",
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "106",
+        "scenario_filter": "8b"
+      },
+      "summary": {
+        "total_scenarios": 1,
+        "passed": 1,
+        "failed": 0,
+        "all_passed": true
+      },
+      "scenarios": [
+        {
+          "name": "8b_real_hardware_dry_run",
+          "passed": true,
+          "summary": "allow_hw_tx=False cam=29 odom=102 dash_mode=Real",
+          "metrics": {
+            "counts": {
+              "camera": 29,
+              "scan": 0,
+              "odom": 102,
+              "target_gt": 0,
+              "obstacles_gt": 0,
+              "detections": 28,
+              "target": 28,
+              "predicted": 0,
+              "behavior": 39,
+              "safety": 35,
+              "gesture": 10,
+              "control_cmd": 118,
+              "cmd_vel": 101,
+              "dashboard_metrics": 2,
+              "nav_status": 54,
+              "sport_status": 11
+            },
+            "sport_status": {
+              "allow_hardware_tx": false,
+              "tx_blocked": true,
+              "dry_run": true,
+              "backend": "dry_run",
+              "estop_active": true,
+              "was_moving": false,
+              "cmd_timed_out": true,
+              "rx_count": 1,
+              "tx_move_count": 0,
+              "tx_stop_count": 0,
+              "tx_balance_stand_count": 0,
+              "tx_damp_count": 0,
+              "blocked_tx_count": 42,
+              "last_blocked_reason": "Blocked StopMove(1003) [estop_active]: allow_hardware_tx is false (safety interlock active).",
+              "last_api_error": 0,
+              "last_cmd": {
+                "vx": 0.0,
+                "vy": 0.0,
+                "wz": 0.0
+              }
+            },
+            "dashboard_health": {
+              "status": "ok",
+              "mode": "ros2",
+              "system_mode": "Real",
+              "connected": true,
+              "ros_connected": true,
+              "mock_mode": false,
+              "uptime_sec": 1.81,
+              "ws_clients": 0,
+              "version": "0.1.0"
+            },
+            "cmd_vel_publishers": [
+              "safety_supervisor_node"
+            ]
+          },
+          "assertions": {
+            "hardware_tx_strictly_locked": true,
+            "camera_mock_streaming": true,
+            "odom_streaming": true,
+            "behavior_and_safety_active": true,
+            "dashboard_real_mode_ok": true,
+            "single_safety_cmd_vel_authority": true
+          }
+        }
+      ]
+    },
+    "release-champ-1b": {
+      "generated_at_utc": "2026-12-10T10:07:08.913433+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "quadruped",
+        "sim_camera_profile": "compact",
+        "quadruped_tuning": "true",
+        "perception_device": "cpu",
+        "perception_imgsz": "320",
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "106",
+        "scenario_filter": "1b"
+      },
+      "summary": {
+        "total_scenarios": 1,
+        "passed": 1,
+        "failed": 0,
+        "all_passed": true
+      },
+      "scenarios": [
+        {
+          "name": "1b_stop_and_go_tracking",
+          "passed": true,
+          "summary": "disp=3.20m stop_cmd=0.069m/s stop_odom=0.131m/s derr=0.246m",
+          "metrics": {
+            "samples": 697,
+            "visual_fps": 11.19,
+            "dashboard_visual_fps": 0.0,
+            "control_hz": 50.0,
+            "dashboard_control_hz": 0.0,
+            "camera_to_perception_ms": 87.801,
+            "perception_to_fusion_ms": 0.665,
+            "perception_to_control_ms": 98.225,
+            "dashboard_latency_ms": 0.0,
+            "avg_fused_distance_error_m": 0.246,
+            "max_fused_distance_error_m": 0.76,
+            "fused_distance_frames": 167,
+            "avg_gt_surface_distance_error_m": 0.248,
+            "avg_abs_bearing_rad": 0.083,
+            "robot_displacement_m": 3.204,
+            "max_abs_y_m": 0.413,
+            "yaw_span_rad": 0.662,
+            "tracked_ratio": 1.0,
+            "behavior_states_visited": [
+              1
+            ],
+            "min_obstacle_clearance_m": 3.765,
+            "collision_samples": 0,
+            "counts": {
+              "camera": 167,
+              "scan": 166,
+              "odom": 697,
+              "target_gt": 278,
+              "obstacles_gt": 0,
+              "detections": 167,
+              "target": 167,
+              "predicted": 0,
+              "behavior": 279,
+              "safety": 249,
+              "gesture": 0,
+              "control_cmd": 749,
+              "cmd_vel": 749,
+              "dashboard_metrics": 0,
+              "nav_status": 299,
+              "sport_status": 0
+            },
+            "stop_phase_samples": 180,
+            "stop_phase_mean_cmd_mps": 0.069,
+            "stop_phase_mean_odom_mps": 0.131
+          },
+          "assertions": {
+            "robot_displacement_ge_0_8": true,
+            "tracked_ratio_ge_0_85": true,
+            "stop_phase_sampled": true,
+            "stop_phase_cmd_settled": true,
+            "stop_phase_odom_settled": true,
+            "avg_fused_distance_error_lt_0_35": true
+          }
+        }
+      ]
+    },
+    "release-champ-3-a": {
+      "generated_at_utc": "2026-12-10T10:02:46.128277+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "quadruped",
+        "sim_camera_profile": "standard",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": "640",
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "106",
+        "scenario_filter": "3"
+      },
+      "summary": {
+        "total_scenarios": 1,
+        "passed": 1,
+        "failed": 0,
+        "all_passed": true
+      },
+      "scenarios": [
+        {
+          "name": "3_static_obstacle_avoidance",
+          "passed": true,
+          "summary": "collisions=0 min_clr=0.209m max_|y|=0.719m final_x=5.99m tracked=99.9%",
+          "metrics": {
+            "samples": 900,
+            "visual_fps": 6.5,
+            "dashboard_visual_fps": 0.0,
+            "control_hz": 50.0,
+            "dashboard_control_hz": 0.0,
+            "camera_to_perception_ms": 175.683,
+            "perception_to_fusion_ms": 0.805,
+            "perception_to_control_ms": 184.932,
+            "dashboard_latency_ms": 0.0,
+            "avg_fused_distance_error_m": 0.528,
+            "max_fused_distance_error_m": 1.098,
+            "fused_distance_frames": 129,
+            "avg_gt_surface_distance_error_m": 0.516,
+            "avg_abs_bearing_rad": 0.099,
+            "robot_displacement_m": 5.789,
+            "max_abs_y_m": 0.719,
+            "yaw_span_rad": 0.539,
+            "tracked_ratio": 0.999,
+            "behavior_states_visited": [
+              1
+            ],
+            "min_obstacle_clearance_m": 0.209,
+            "collision_samples": 0,
+            "counts": {
+              "camera": 359,
+              "scan": 214,
+              "odom": 900,
+              "target_gt": 358,
+              "obstacles_gt": 0,
+              "detections": 130,
+              "target": 130,
+              "predicted": 0,
+              "behavior": 359,
+              "safety": 353,
+              "gesture": 0,
+              "control_cmd": 1000,
+              "cmd_vel": 1000,
+              "dashboard_metrics": 0,
+              "nav_status": 400,
+              "sport_status": 0
+            },
+            "final_robot_x_m": 5.994,
+            "final_behavior_state": 1
+          },
+          "assertions": {
+            "collisions_zero": true,
+            "min_clearance_positive": true,
+            "lateral_bypass_executed": true,
+            "bypassed_and_resumed_forward": true,
+            "tracking_resumed": true
+          }
+        }
+      ]
+    },
+    "release-champ-3-b": {
+      "generated_at_utc": "2026-12-10T10:03:15.405970+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "quadruped",
+        "sim_camera_profile": "standard",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": "640",
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "106",
+        "scenario_filter": "3"
+      },
+      "summary": {
+        "total_scenarios": 1,
+        "passed": 0,
+        "failed": 1,
+        "all_passed": false
+      },
+      "scenarios": [
+        {
+          "name": "3_static_obstacle_avoidance",
+          "passed": false,
+          "summary": "collisions=6 min_clr=-0.002m max_|y|=0.301m final_x=0.81m tracked=32.2%",
+          "metrics": {
+            "samples": 900,
+            "visual_fps": 6.67,
+            "dashboard_visual_fps": 0.0,
+            "control_hz": 50.0,
+            "dashboard_control_hz": 0.0,
+            "camera_to_perception_ms": 170.822,
+            "perception_to_fusion_ms": 0.69,
+            "perception_to_control_ms": 180.822,
+            "dashboard_latency_ms": 0.0,
+            "avg_fused_distance_error_m": 0.716,
+            "max_fused_distance_error_m": 0.99,
+            "fused_distance_frames": 24,
+            "avg_gt_surface_distance_error_m": 2.647,
+            "avg_abs_bearing_rad": 0.064,
+            "robot_displacement_m": 0.447,
+            "max_abs_y_m": 0.301,
+            "yaw_span_rad": 1.617,
+            "tracked_ratio": 0.322,
+            "behavior_states_visited": [
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              3
+            ],
+            "min_obstacle_clearance_m": -0.002,
+            "collision_samples": 6,
+            "counts": {
+              "camera": 360,
+              "scan": 214,
+              "odom": 900,
+              "target_gt": 358,
+              "obstacles_gt": 0,
+              "detections": 132,
+              "target": 132,
+              "predicted": 152,
+              "behavior": 359,
+              "safety": 340,
+              "gesture": 0,
+              "control_cmd": 991,
+              "cmd_vel": 991,
+              "dashboard_metrics": 0,
+              "nav_status": 397,
+              "sport_status": 0
+            },
+            "final_robot_x_m": 0.813,
+            "final_behavior_state": 3
+          },
+          "assertions": {
+            "collisions_zero": false,
+            "min_clearance_positive": false,
+            "lateral_bypass_executed": true,
+            "bypassed_and_resumed_forward": false,
+            "tracking_resumed": false
+          }
+        }
+      ]
+    },
+    "release-champ-5": {
+      "generated_at_utc": "2026-12-10T10:07:40.809242+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "quadruped",
+        "sim_camera_profile": "standard",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": "640",
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "106",
+        "scenario_filter": "5"
+      },
+      "summary": {
+        "total_scenarios": 1,
+        "passed": 0,
+        "failed": 1,
+        "all_passed": false
+      },
+      "scenarios": [
+        {
+          "name": "5_dynamic_multi_target_reid",
+          "passed": false,
+          "summary": "collisions=0 min_clr=0.324m distractor_switches=0 tgt_err=0.229m",
+          "metrics": {
+            "samples": 1000,
+            "visual_fps": 6.61,
+            "dashboard_visual_fps": 0.0,
+            "control_hz": 50.02,
+            "dashboard_control_hz": 0.0,
+            "camera_to_perception_ms": 178.474,
+            "perception_to_fusion_ms": 0.841,
+            "perception_to_control_ms": 188.289,
+            "dashboard_latency_ms": 0.0,
+            "avg_fused_distance_error_m": 0.517,
+            "max_fused_distance_error_m": 1.072,
+            "fused_distance_frames": 96,
+            "avg_gt_surface_distance_error_m": 0.51,
+            "avg_abs_bearing_rad": 0.156,
+            "robot_displacement_m": 4.813,
+            "max_abs_y_m": 0.568,
+            "yaw_span_rad": 1.737,
+            "tracked_ratio": 0.684,
+            "behavior_states_visited": [
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              3
+            ],
+            "min_obstacle_clearance_m": 0.324,
+            "collision_samples": 0,
+            "counts": {
+              "camera": 400,
+              "scan": 237,
+              "odom": 1000,
+              "target_gt": 398,
+              "obstacles_gt": 399,
+              "detections": 146,
+              "target": 146,
+              "predicted": 96,
+              "behavior": 399,
+              "safety": 390,
+              "gesture": 0,
+              "control_cmd": 1103,
+              "cmd_vel": 1103,
+              "dashboard_metrics": 0,
+              "nav_status": 441,
+              "sport_status": 0
+            },
+            "initial_locked_id": 1,
+            "final_locked_id": 1,
+            "mean_target_world_err_m": 0.229,
+            "distractor_switch_samples": 0,
+            "target_eval_samples": 96
+          },
+          "assertions": {
+            "collisions_zero": true,
+            "min_clearance_positive": true,
+            "tracked_ratio_ge_0_80": false,
+            "target_eval_sampled": true,
+            "no_switch_to_distractor": true,
+            "mean_target_world_err_lt_1_0": true
+          }
+        }
+      ]
+    },
+    "experiment-champ-3-cap-a": {
+      "generated_at_utc": "2026-12-10T10:10:28.063454+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "quadruped",
+        "sim_camera_profile": "standard",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": "640",
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "106",
+        "scenario_filter": "3"
+      },
+      "summary": {
+        "total_scenarios": 1,
+        "passed": 0,
+        "failed": 1,
+        "all_passed": false
+      },
+      "scenarios": [
+        {
+          "name": "3_static_obstacle_avoidance",
+          "passed": false,
+          "summary": "collisions=0 min_clr=0.006m max_|y|=0.563m final_x=0.56m tracked=45.6%",
+          "metrics": {
+            "samples": 900,
+            "visual_fps": 6.57,
+            "dashboard_visual_fps": 0.0,
+            "control_hz": 50.0,
+            "dashboard_control_hz": 0.0,
+            "camera_to_perception_ms": 174.432,
+            "perception_to_fusion_ms": 0.98,
+            "perception_to_control_ms": 184.066,
+            "dashboard_latency_ms": 0.0,
+            "avg_fused_distance_error_m": 0.94,
+            "max_fused_distance_error_m": 5.257,
+            "fused_distance_frames": 29,
+            "avg_gt_surface_distance_error_m": 2.656,
+            "avg_abs_bearing_rad": 0.305,
+            "robot_displacement_m": 0.323,
+            "max_abs_y_m": 0.563,
+            "yaw_span_rad": 1.505,
+            "tracked_ratio": 0.456,
+            "behavior_states_visited": [
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              3,
+              1,
+              2,
+              3,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1
+            ],
+            "min_obstacle_clearance_m": 0.006,
+            "collision_samples": 0,
+            "counts": {
+              "camera": 360,
+              "scan": 214,
+              "odom": 900,
+              "target_gt": 360,
+              "obstacles_gt": 0,
+              "detections": 131,
+              "target": 131,
+              "predicted": 184,
+              "behavior": 359,
+              "safety": 343,
+              "gesture": 0,
+              "control_cmd": 996,
+              "cmd_vel": 996,
+              "dashboard_metrics": 0,
+              "nav_status": 398,
+              "sport_status": 0
+            },
+            "final_robot_x_m": 0.561,
+            "final_behavior_state": 1
+          },
+          "assertions": {
+            "collisions_zero": true,
+            "min_clearance_positive": true,
+            "lateral_bypass_executed": true,
+            "bypassed_and_resumed_forward": false,
+            "tracking_resumed": false
+          }
+        }
+      ]
+    },
+    "experiment-champ-3-cap-b": {
+      "generated_at_utc": "2026-12-10T10:10:57.329213+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "quadruped",
+        "sim_camera_profile": "standard",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": "640",
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "106",
+        "scenario_filter": "3"
+      },
+      "summary": {
+        "total_scenarios": 1,
+        "passed": 0,
+        "failed": 1,
+        "all_passed": false
+      },
+      "scenarios": [
+        {
+          "name": "3_static_obstacle_avoidance",
+          "passed": false,
+          "summary": "collisions=21 min_clr=-0.031m max_|y|=0.903m final_x=2.24m tracked=61.7%",
+          "metrics": {
+            "samples": 900,
+            "visual_fps": 6.7,
+            "dashboard_visual_fps": 0.0,
+            "control_hz": 50.0,
+            "dashboard_control_hz": 0.0,
+            "camera_to_perception_ms": 170.11,
+            "perception_to_fusion_ms": 0.853,
+            "perception_to_control_ms": 180.595,
+            "dashboard_latency_ms": 0.0,
+            "avg_fused_distance_error_m": 1.97,
+            "max_fused_distance_error_m": 3.896,
+            "fused_distance_frames": 47,
+            "avg_gt_surface_distance_error_m": 2.372,
+            "avg_abs_bearing_rad": 0.13,
+            "robot_displacement_m": 1.983,
+            "max_abs_y_m": 0.903,
+            "yaw_span_rad": 1.24,
+            "tracked_ratio": 0.617,
+            "behavior_states_visited": [
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              3,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1
+            ],
+            "min_obstacle_clearance_m": -0.031,
+            "collision_samples": 21,
+            "counts": {
+              "camera": 360,
+              "scan": 214,
+              "odom": 900,
+              "target_gt": 358,
+              "obstacles_gt": 0,
+              "detections": 133,
+              "target": 133,
+              "predicted": 120,
+              "behavior": 359,
+              "safety": 353,
+              "gesture": 0,
+              "control_cmd": 994,
+              "cmd_vel": 994,
+              "dashboard_metrics": 0,
+              "nav_status": 397,
+              "sport_status": 0
+            },
+            "final_robot_x_m": 2.244,
+            "final_behavior_state": 1
+          },
+          "assertions": {
+            "collisions_zero": false,
+            "min_clearance_positive": false,
+            "lateral_bypass_executed": true,
+            "bypassed_and_resumed_forward": true,
+            "tracking_resumed": false
+          }
+        }
+      ]
+    },
+    "experiment-champ-5-480-a": {
+      "generated_at_utc": "2026-12-10T10:11:31.141494+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "quadruped",
+        "sim_camera_profile": "standard",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": "480",
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "106",
+        "scenario_filter": "5"
+      },
+      "summary": {
+        "total_scenarios": 1,
+        "passed": 1,
+        "failed": 0,
+        "all_passed": true
+      },
+      "scenarios": [
+        {
+          "name": "5_dynamic_multi_target_reid",
+          "passed": true,
+          "summary": "collisions=0 min_clr=0.118m distractor_switches=0 tgt_err=0.240m",
+          "metrics": {
+            "samples": 1000,
+            "visual_fps": 7.33,
+            "dashboard_visual_fps": 0.0,
+            "control_hz": 50.01,
+            "dashboard_control_hz": 0.0,
+            "camera_to_perception_ms": 163.363,
+            "perception_to_fusion_ms": 0.786,
+            "perception_to_control_ms": 173.37,
+            "dashboard_latency_ms": 0.0,
+            "avg_fused_distance_error_m": 0.531,
+            "max_fused_distance_error_m": 1.305,
+            "fused_distance_frames": 128,
+            "avg_gt_surface_distance_error_m": 0.596,
+            "avg_abs_bearing_rad": 0.141,
+            "robot_displacement_m": 4.61,
+            "max_abs_y_m": 0.576,
+            "yaw_span_rad": 1.549,
+            "tracked_ratio": 0.855,
+            "behavior_states_visited": [
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              3,
+              1,
+              2,
+              1
+            ],
+            "min_obstacle_clearance_m": 0.118,
+            "collision_samples": 0,
+            "counts": {
+              "camera": 400,
+              "scan": 238,
+              "odom": 1000,
+              "target_gt": 398,
+              "obstacles_gt": 398,
+              "detections": 162,
+              "target": 162,
+              "predicted": 52,
+              "behavior": 398,
+              "safety": 379,
+              "gesture": 0,
+              "control_cmd": 1102,
+              "cmd_vel": 1102,
+              "dashboard_metrics": 0,
+              "nav_status": 441,
+              "sport_status": 0
+            },
+            "initial_locked_id": 1,
+            "final_locked_id": 1,
+            "mean_target_world_err_m": 0.24,
+            "distractor_switch_samples": 0,
+            "target_eval_samples": 129
+          },
+          "assertions": {
+            "collisions_zero": true,
+            "min_clearance_positive": true,
+            "tracked_ratio_ge_0_80": true,
+            "target_eval_sampled": true,
+            "no_switch_to_distractor": true,
+            "mean_target_world_err_lt_1_0": true
+          }
+        }
+      ]
+    },
+    "experiment-champ-5-480-b": {
+      "generated_at_utc": "2026-12-10T10:12:02.416462+00:00",
+      "environment": {
+        "os": "Ubuntu 22.04.5 LTS",
+        "kernel": "6.8.0-149-generic",
+        "sim_mode": "quadruped",
+        "sim_camera_profile": "standard",
+        "quadruped_tuning": "false",
+        "perception_device": "cpu",
+        "perception_imgsz": "480",
+        "rmw": "rmw_fastrtps_cpp",
+        "ros_domain_id": "106",
+        "scenario_filter": "5"
+      },
+      "summary": {
+        "total_scenarios": 1,
+        "passed": 0,
+        "failed": 1,
+        "all_passed": false
+      },
+      "scenarios": [
+        {
+          "name": "5_dynamic_multi_target_reid",
+          "passed": false,
+          "summary": "collisions=0 min_clr=0.075m distractor_switches=36 tgt_err=1.139m",
+          "metrics": {
+            "samples": 1000,
+            "visual_fps": 7.36,
+            "dashboard_visual_fps": 0.0,
+            "control_hz": 49.98,
+            "dashboard_control_hz": 0.0,
+            "camera_to_perception_ms": 156.04,
+            "perception_to_fusion_ms": 0.874,
+            "perception_to_control_ms": 165.567,
+            "dashboard_latency_ms": 0.0,
+            "avg_fused_distance_error_m": 0.414,
+            "max_fused_distance_error_m": 0.789,
+            "fused_distance_frames": 91,
+            "avg_gt_surface_distance_error_m": 1.175,
+            "avg_abs_bearing_rad": 0.153,
+            "robot_displacement_m": 2.523,
+            "max_abs_y_m": 0.902,
+            "yaw_span_rad": 1.958,
+            "tracked_ratio": 0.643,
+            "behavior_states_visited": [
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              3,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2,
+              1,
+              2
+            ],
+            "min_obstacle_clearance_m": 0.075,
+            "collision_samples": 0,
+            "counts": {
+              "camera": 400,
+              "scan": 238,
+              "odom": 1000,
+              "target_gt": 398,
+              "obstacles_gt": 398,
+              "detections": 161,
+              "target": 161,
+              "predicted": 140,
+              "behavior": 399,
+              "safety": 371,
+              "gesture": 0,
+              "control_cmd": 1095,
+              "cmd_vel": 1094,
+              "dashboard_metrics": 0,
+              "nav_status": 437,
+              "sport_status": 0
+            },
+            "initial_locked_id": 1,
+            "final_locked_id": 1,
+            "mean_target_world_err_m": 1.139,
+            "distractor_switch_samples": 36,
+            "target_eval_samples": 91
+          },
+          "assertions": {
+            "collisions_zero": true,
+            "min_clearance_positive": true,
+            "tracked_ratio_ge_0_80": false,
+            "target_eval_sampled": true,
+            "no_switch_to_distractor": false,
+            "mean_target_world_err_lt_1_0": false
+          }
+        }
+      ]
+    }
+  },
+  "missing_reports": []
+}

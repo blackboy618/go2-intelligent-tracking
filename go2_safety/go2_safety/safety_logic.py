@@ -55,6 +55,7 @@ class ScanMetrics:
     left_min_m: float = math.inf
     right_min_m: float = math.inf
     omni_min_m: float = math.inf
+    valid: bool = False
 
 
 @dataclass
@@ -121,20 +122,28 @@ def compute_scan_metrics(
     range_min: float,
     range_max: float,
     cfg: SafetyConfig,
+    *,
+    angle_max: float | None = None,
 ) -> ScanMetrics:
     """Compute directional and omnidirectional minimum valid ranges from a LaserScan."""
     metrics = ScanMetrics()
-    if not ranges or not math.isfinite(angle_min) or not math.isfinite(angle_increment):
+    if not ranges or not all(math.isfinite(v) for v in (angle_min, angle_increment, range_min, range_max)):
         return metrics
-    if abs(angle_increment) < 1e-9:
+    if abs(angle_increment) < 1e-9 or not 0.0 <= range_min < range_max:
+        return metrics
+    expected_end = angle_min + (len(ranges) - 1) * angle_increment
+    if angle_max is not None and not math.isclose(angle_max, expected_end, abs_tol=1e-5):
         return metrics
 
-    safe_rmin = range_min if math.isfinite(range_min) else 0.0
-    floor_m = max(cfg.scan_noise_floor_m, safe_rmin)
-    ceil_m = range_max if (math.isfinite(range_max) and range_max > floor_m) else math.inf
+    floor_m = max(cfg.scan_noise_floor_m, range_min)
 
     for i, r in enumerate(ranges):
-        if not math.isfinite(r) or r <= floor_m or r >= ceil_m:
+        # The scan projector uses +inf for a ray with no return.
+        if r == math.inf:
+            continue
+        if not (r > 0.0 and range_min <= r <= range_max):
+            return ScanMetrics()
+        if r < floor_m or r >= range_max:
             continue
         ang = _wrap_angle(angle_min + i * angle_increment)
         if r < metrics.omni_min_m:
@@ -148,6 +157,7 @@ def compute_scan_metrics(
         if abs(ang + 0.5 * math.pi) <= cfg.side_cone_half_rad and r < metrics.right_min_m:
             metrics.right_min_m = r
 
+    metrics.valid = True
     return metrics
 
 
@@ -294,8 +304,9 @@ class SafetySupervisorLogic:
         fusion_fallback: bool = False,
     ) -> SafetyDecision:
         min_obs_dist = self._reported_min_distance(metrics, has_scan)
-        sensor_fresh = has_scan and (scan_age_sec <= self._cfg.sensor_timeout_sec)
-        sensor_timed_out = self._cfg.require_scan and (not sensor_fresh)
+        sensor_fresh = has_scan and scan_age_sec <= self._cfg.sensor_timeout_sec
+        sensor_usable = sensor_fresh and metrics.valid
+        sensor_timed_out = self._cfg.require_scan and not sensor_usable
 
         cmd_age_sec = (now_mono - self._last_cmd_mono) if self._has_cmd else 999.0
         cmd_timed_out = (
@@ -306,7 +317,7 @@ class SafetySupervisorLogic:
         )
 
         # Update obstacle hysteresis whenever a fresh scan is present.
-        if sensor_fresh:
+        if sensor_usable:
             self._update_scan_latches(metrics)
         elif not has_scan and not self._cfg.require_scan:
             self._front_stopped = False
@@ -333,7 +344,7 @@ class SafetySupervisorLogic:
                 active_reason=f'ESTOP:{self._estop_reason}',
             )
 
-        # 2. 500 ms /scan freshness watchdog (unless require_scan:=false for unit mode).
+        # 2. Require a fresh, usable scan when the watchdog is enabled.
         if sensor_timed_out:
             self.reset_velocity()
             return SafetyDecision(
@@ -348,7 +359,7 @@ class SafetySupervisorLogic:
                 cmd_timeout=cmd_timed_out,
                 sensor_timeout=True,
                 lidar_fusion_fallback=fusion_fallback,
-                active_reason=f'SENSOR_TIMEOUT({scan_age_sec:.2f}s)',
+                active_reason='SENSOR_INVALID_SCAN' if sensor_fresh else f'SENSOR_TIMEOUT({scan_age_sec:.2f}s)',
             )
 
         # 3. Omnidirectional inner bumper stop (0.28 m / release 0.34 m).

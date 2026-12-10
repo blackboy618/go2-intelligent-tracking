@@ -274,6 +274,10 @@ def _world_obstacles(world_name: str) -> List[StaticObstacle2D]:
     return parse_static_obstacles_from_world(os.path.join(pkg_sim, 'worlds', f'{world_name}.world'))
 
 
+def _distance_text(value: Optional[float]) -> str:
+    return f'{value:.3f}m' if value is not None else 'n/a'
+
+
 def _sim_launch_cmd(
     world: str,
     trajectory: str,
@@ -285,7 +289,7 @@ def _sim_launch_cmd(
     dashboard_port: int = 18080,
     auto_lock_on_start: bool = False,
 ) -> List[str]:
-    return [
+    command = [
         'ros2', 'launch', 'go2_bringup', 'tracking_sim.launch.py',
         f'world:={world}',
         'headless:=true',
@@ -293,7 +297,6 @@ def _sim_launch_cmd(
         f"sim_camera_profile:={os.environ.get('GO2_E2E_CAMERA_PROFILE', 'standard')}",
         f"quadruped_tuning:={os.environ.get('GO2_E2E_QUADRUPED_TUNING', 'false')}",
         f"perception_device:={os.environ.get('GO2_E2E_PERCEPTION_DEVICE', 'cuda:0')}",
-        f"perception_imgsz:={os.environ.get('GO2_E2E_PERCEPTION_IMGSZ', '')}",
         f'trajectory:={trajectory}',
         f'planner_mode:={planner_mode}',
         f'perception_backend:={perception_backend}',
@@ -303,6 +306,10 @@ def _sim_launch_cmd(
         f"auto_lock_on_start:={'true' if auto_lock_on_start else 'false'}",
         'enable_rviz:=false',
     ]
+    imgsz = os.environ.get('GO2_E2E_PERCEPTION_IMGSZ', '').strip()
+    if imgsz:
+        command.append(f'perception_imgsz:={imgsz}')
+    return command
 
 
 def run_scenario_1a_straight(log_dir: str) -> Dict[str, Any]:
@@ -334,13 +341,14 @@ def run_scenario_1a_straight(log_dir: str) -> Dict[str, Any]:
             state = _http_json('http://127.0.0.1:18080/api/state')
 
             m['det_to_cam_ratio'] = round(m['counts']['detections'] / max(1, m['counts']['camera']), 3)
+            error_m = m['avg_fused_distance_error_m']
             assertions = {
                 'locked_target_id_valid': locked_id > 0,
                 'visual_fps_ge_8': m['visual_fps'] >= 8.0,
                 'perception_throughput_ge_90pct': m['det_to_cam_ratio'] >= 0.90,
                 'control_hz_ge_35': m['control_hz'] >= 35.0,
                 'perception_to_control_ms_lt_250': 0.0 < m['perception_to_control_ms'] < 250.0,
-                'avg_fused_distance_error_lt_0_35': m['avg_fused_distance_error_m'] < 0.35,
+                'avg_fused_distance_error_lt_0_35': error_m is not None and error_m < 0.35,
                 'robot_displacement_ge_1_5': m['robot_displacement_m'] >= 1.5,
                 'tracked_ratio_ge_0_85': m['tracked_ratio'] >= 0.85,
                 'collisions_zero': m['collision_samples'] == 0,
@@ -351,7 +359,7 @@ def run_scenario_1a_straight(log_dir: str) -> Dict[str, Any]:
             summary = (
                 f"sim={sim_elapsed:.1f}s disp={m['robot_displacement_m']:.2f}m "
                 f"fps={m['visual_fps']:.1f} ctrl={m['control_hz']:.1f}Hz "
-                f"p2c={m['perception_to_control_ms']:.1f}ms derr={m['avg_fused_distance_error_m']:.3f}m"
+                f"p2c={m['perception_to_control_ms']:.1f}ms derr={_distance_text(error_m)}"
             )
             return {'name': '1a_straight_tracking', 'passed': passed, 'summary': summary, 'metrics': m, 'assertions': assertions}
         finally:
@@ -391,18 +399,19 @@ def run_scenario_1b_stop_and_go(log_dir: str) -> Dict[str, Any]:
             m['stop_phase_mean_cmd_mps'] = stop_mean_cmd
             m['stop_phase_mean_odom_mps'] = stop_mean_odom
 
+            error_m = m['avg_fused_distance_error_m']
             assertions = {
                 'robot_displacement_ge_0_8': m['robot_displacement_m'] >= 0.8,
                 'tracked_ratio_ge_0_85': m['tracked_ratio'] >= 0.85,
                 'stop_phase_sampled': len(stop_samples) >= 10,
                 'stop_phase_cmd_settled': stop_mean_cmd <= 0.12,
                 'stop_phase_odom_settled': stop_mean_odom <= 0.14,
-                'avg_fused_distance_error_lt_0_35': m['avg_fused_distance_error_m'] < 0.35,
+                'avg_fused_distance_error_lt_0_35': error_m is not None and error_m < 0.35,
             }
             passed = all(assertions.values())
             summary = (
                 f"disp={m['robot_displacement_m']:.2f}m stop_cmd={stop_mean_cmd:.3f}m/s "
-                f"stop_odom={stop_mean_odom:.3f}m/s derr={m['avg_fused_distance_error_m']:.3f}m"
+                f"stop_odom={stop_mean_odom:.3f}m/s derr={_distance_text(error_m)}"
             )
             return {'name': '1b_stop_and_go_tracking', 'passed': passed, 'summary': summary, 'metrics': m, 'assertions': assertions}
         finally:
@@ -428,18 +437,19 @@ def run_scenario_2_curve(log_dir: str) -> Dict[str, Any]:
             monitor.stop_window()
             m = monitor.summarize_window()
 
+            error_m = m['avg_fused_distance_error_m']
             assertions = {
                 'tracked_ratio_ge_0_90': m['tracked_ratio'] >= 0.90,
                 'yaw_alignment_ge_0_35_rad': m['yaw_span_rad'] >= 0.35,
                 'avg_abs_bearing_lt_0_50_rad': m['avg_abs_bearing_rad'] < 0.50,
                 'robot_displacement_ge_1_5': m['robot_displacement_m'] >= 1.5,
-                'avg_fused_distance_error_lt_0_40': m['avg_fused_distance_error_m'] < 0.40,
+                'avg_fused_distance_error_lt_0_40': error_m is not None and error_m < 0.40,
                 'collisions_zero': m['collision_samples'] == 0,
             }
             passed = all(assertions.values())
             summary = (
                 f"tracked={m['tracked_ratio']*100:.1f}% yaw_span={m['yaw_span_rad']:.2f}rad "
-                f"mean_|bearing|={m['avg_abs_bearing_rad']:.3f}rad derr={m['avg_fused_distance_error_m']:.3f}m"
+                f"mean_|bearing|={m['avg_abs_bearing_rad']:.3f}rad derr={_distance_text(error_m)}"
             )
             return {'name': '2_curve_tracking', 'passed': passed, 'summary': summary, 'metrics': m, 'assertions': assertions}
         finally:
@@ -481,7 +491,7 @@ def run_scenario_3_static_obstacles(log_dir: str) -> Dict[str, Any]:
             }
             passed = all(assertions.values())
             summary = (
-                f"collisions={m['collision_samples']} min_clr={m['min_obstacle_clearance_m']:.3f}m "
+                f"collisions={m['collision_samples']} min_clr={_distance_text(m['min_obstacle_clearance_m'])} "
                 f"max_|y|={m['max_abs_y_m']:.3f}m final_x={final_x:.2f}m tracked={m['tracked_ratio']*100:.1f}%"
             )
             return {'name': '3_static_obstacle_avoidance', 'passed': passed, 'summary': summary, 'metrics': m, 'assertions': assertions}
@@ -633,30 +643,35 @@ def run_scenario_5_dynamic_multi_target(log_dir: str) -> Dict[str, Any]:
             obs = _world_obstacles('tracking_dynamic')
             dyn_radii = _load_dynamic_obstacle_radii()
             monitor.start_window(static_obstacles=obs, dynamic_radii=dyn_radii)
-            t0_sim = monitor.sim_time_sec()
             _spin_sim_time(monitor, executor, sim_dur=20.0, max_wall=75.0)
             monitor.stop_window()
             m = monitor.summarize_window()
 
-            # Check target position error vs target_person GT and distractor_person trajectory
-            from go2_simulation.trajectories import compute_distractor_pose
             target_errs: List[float] = []
             distractor_matches = 0
+            evaluated_frames = set()
             for s in monitor.samples:
                 if (
                     s.behavior_state == BehaviorState.STATE_TRACKING
+                    and s.target_id == s.behavior_locked_id > 0
                     and s.target_valid
                     and s.target_dist is not None
                     and s.target_bearing is not None
                     and s.odom_xyyaw is not None
                     and s.target_gt_xy is not None
+                    and s.distractor_gt_xy is not None
+                    and s.target_stamp_sec is not None
+                    and s.target_stamp_sec not in evaluated_frames
+                    and math.isfinite(s.target_dist)
+                    and math.isfinite(s.target_bearing)
                 ):
+                    evaluated_frames.add(s.target_stamp_sec)
                     rx, ry, ryaw = s.odom_xyyaw
                     ang = ryaw + s.target_bearing
                     fx = rx + s.target_dist * math.cos(ang)
                     fy = ry + s.target_dist * math.sin(ang)
                     d_tgt = math.hypot(fx - s.target_gt_xy[0], fy - s.target_gt_xy[1])
-                    dx_p, dy_p, *_ = compute_distractor_pose('multi_target_cross', max(0.0, s.sim_sec - t0_sim))
+                    dx_p, dy_p = s.distractor_gt_xy
                     d_dist = math.hypot(fx - dx_p, fy - dy_p)
                     target_errs.append(d_tgt)
                     if d_dist < 0.55 and d_tgt > 1.1:
@@ -679,7 +694,7 @@ def run_scenario_5_dynamic_multi_target(log_dir: str) -> Dict[str, Any]:
             }
             passed = all(assertions.values())
             summary = (
-                f"collisions={m['collision_samples']} min_clr={m['min_obstacle_clearance_m']:.3f}m "
+                f"collisions={m['collision_samples']} min_clr={_distance_text(m['min_obstacle_clearance_m'])} "
                 f"distractor_switches={distractor_matches} tgt_err={mean_tgt_err:.3f}m"
             )
             return {'name': '5_dynamic_multi_target_reid', 'passed': passed, 'summary': summary, 'metrics': m, 'assertions': assertions}

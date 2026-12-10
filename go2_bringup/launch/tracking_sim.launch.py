@@ -53,6 +53,13 @@ def _launch_setup(context, *args, **kwargs):
     use_sim_time = parse_bool(LaunchConfiguration('use_sim_time').perform(context))
     perception_device = LaunchConfiguration('perception_device').perform(context).strip()
     perception_imgsz = LaunchConfiguration('perception_imgsz').perform(context).strip()
+    cpu_dynamic = (
+        world == 'tracking_dynamic' and sim_mode == 'kinematic' and planner_mode == 'v2_dwa'
+        and camera_profile == 'standard' and perception_backend == 'pytorch'
+        and perception_device.lower() == 'cpu'
+    )
+    if cpu_dynamic and not perception_imgsz:
+        perception_imgsz = '480'
     auto_lock = parse_bool(LaunchConfiguration('auto_lock_on_start').perform(context))
     publish_debug = parse_bool(LaunchConfiguration('publish_debug_image').perform(context))
     dashboard_port = LaunchConfiguration('dashboard_port').perform(context).strip()
@@ -101,6 +108,7 @@ def _launch_setup(context, *args, **kwargs):
             {
                 'planner_mode': planner_mode,
                 'use_sim_time': sim_time_str,
+                'dynamic_safety_margin_m': '0.35' if cpu_dynamic and perception_imgsz == '480' else '',
             },
         )
     )

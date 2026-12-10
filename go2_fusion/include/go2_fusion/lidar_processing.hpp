@@ -108,16 +108,15 @@ inline ScanProjectionResult processPointsToScan(
   res.raw_count = points.size();
 
   const int rays = std::max(1, cfg.num_rays);
-  const float inf = std::numeric_limits<float>::infinity();
-  res.ranges.assign(static_cast<size_t>(rays), inf);
-
   std::vector<Point3f> candidates;
   candidates.reserve(points.size());
 
+  bool has_finite_point = false;
   for (const auto& pt : points) {
     if (!std::isfinite(pt.x) || !std::isfinite(pt.y) || !std::isfinite(pt.z)) {
       continue;
     }
+    has_finite_point = true;
     if (std::abs(pt.x) < cfg.body_box_half_x &&
         std::abs(pt.y) < cfg.body_box_half_y) {
       continue;
@@ -131,6 +130,10 @@ inline ScanProjectionResult processPointsToScan(
     }
     candidates.push_back(pt);
   }
+  if (!has_finite_point) {
+    return res;
+  }
+  res.ranges.assign(static_cast<size_t>(rays), std::numeric_limits<float>::infinity());
   res.slice_box_count = candidates.size();
 
   if (cfg.outlier_filter_enabled && cfg.outlier_min_neighbors > 0 &&

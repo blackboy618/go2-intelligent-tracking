@@ -93,6 +93,15 @@ GO2_E2E_PERCEPTION_DEVICE=cpu GO2_E2E_PERCEPTION_IMGSZ=320 \
 
 Use a fresh terminal for hardware deployment so it loads the real-robot environment and middleware settings.
 
+For the V2 dynamic crossing benchmark, use the standard camera with the CPU kinematic simulation. With no inference-size override, this combination uses 480-pixel inference and a 0.35 m moving-obstacle margin. The same settings apply when you explicitly select 480 pixels.
+
+```bash
+GO2_E2E_SIM_MODE=kinematic GO2_E2E_CAMERA_PROFILE=standard \
+GO2_E2E_PERCEPTION_DEVICE=cpu GO2_E2E_PERCEPTION_IMGSZ= \
+  bash go2_tests/scripts/run_e2e_benchmarks.sh --scenario 5 \
+    --output-dir "$(mktemp -d)"
+```
+
 ### 1.5 CHAMP quadruped simulation and CPU tests
 
 For `sim_mode:=quadruped`, install `ros-humble-gazebo-ros2-control`, `ros-humble-joint-trajectory-controller`, and `ros-humble-joint-state-broadcaster`. Build the ROS 2 CHAMP `champ_base` package and its dependencies in a separate colcon workspace. The VMware validation used CHAMP revision `049b33c` on the `ros2` branch, including its recursive submodules. Source the CHAMP workspace before sourcing this project's `scripts/env.sh`. [CHAMP ROS 2 source](https://github.com/chvmp/champ/tree/049b33ccaf77847bbea168cbb0a11c260ce119cd)
