@@ -16,6 +16,7 @@ inline constexpr uint8_t STATE_SEARCHING = 3;
 inline constexpr uint8_t STATE_PAUSED = 4;
 inline constexpr uint8_t STATE_ESTOP = 5;
 inline constexpr uint8_t STATE_FAULT = 6;
+inline constexpr uint8_t STATE_PARKED = 7;
 }  // namespace behavior_state
 
 // Mirror go2_interfaces/msg/TargetState tracking_status constants.
@@ -209,14 +210,15 @@ class TrackingController {
         return res;
       }
       active_state = behavior.state;
-    } else if (behavior_fresh) {
+    } else if (behavior_fresh || (behavior.valid && behavior.state == behavior_state::STATE_PARKED)) {
       active_state = behavior.state;
     }
 
     if (active_state == behavior_state::STATE_IDLE ||
         active_state == behavior_state::STATE_PAUSED ||
         active_state == behavior_state::STATE_ESTOP ||
-        active_state == behavior_state::STATE_FAULT) {
+        active_state == behavior_state::STATE_FAULT ||
+        active_state == behavior_state::STATE_PARKED) {
       reset();
       res.mode_label = stateLabel(active_state);
       return res;
@@ -456,6 +458,8 @@ class TrackingController {
         return "ESTOP";
       case behavior_state::STATE_FAULT:
         return "FAULT";
+      case behavior_state::STATE_PARKED:
+        return "PARKED";
       default:
         return "INACTIVE";
     }

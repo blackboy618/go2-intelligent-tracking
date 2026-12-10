@@ -18,7 +18,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from ament_index_python.packages import get_package_share_directory
 from gazebo_msgs.msg import EntityState
-from gazebo_msgs.srv import SetEntityState, SpawnEntity
+from gazebo_msgs.srv import GetEntityState, SetEntityState, SpawnEntity
 from go2_interfaces.msg import BehaviorState, GestureCommand, SafetyStatus
 from go2_interfaces.srv import SafetyEstop, SetTargetLock, SetTrackingMode
 import rclpy
@@ -30,6 +30,7 @@ from go2_tests.contracts import (
     StaticObstacle2D,
     make_hand_landmarks,
     parse_static_obstacles_from_world,
+    robot_clearance_to_obstacles,
 )
 from go2_tests.metrics_collector import BenchmarkMonitorNode
 from go2_tests.report_writer import write_benchmark_reports
@@ -288,6 +289,7 @@ def _sim_launch_cmd(
     enable_dashboard: bool = False,
     dashboard_port: int = 18080,
     auto_lock_on_start: bool = False,
+    enable_rviz: bool = False,
 ) -> List[str]:
     command = [
         'ros2', 'launch', 'go2_bringup', 'tracking_sim.launch.py',
@@ -304,7 +306,7 @@ def _sim_launch_cmd(
         f"enable_dashboard:={'true' if enable_dashboard else 'false'}",
         f'dashboard_port:={dashboard_port}',
         f"auto_lock_on_start:={'true' if auto_lock_on_start else 'false'}",
-        'enable_rviz:=false',
+        f"enable_rviz:={'true' if enable_rviz else 'false'}",
     ]
     imgsz = os.environ.get('GO2_E2E_PERCEPTION_IMGSZ', '').strip()
     if imgsz:
@@ -1015,12 +1017,158 @@ def run_scenario_8b_real_dry_run(log_dir: str) -> Dict[str, Any]:
             monitor.destroy_node()
 
 
+def observe_parking_crossing(
+    monitor: BenchmarkMonitorNode,
+    executor: SingleThreadedExecutor,
+    parking_enabled: bool,
+) -> Dict[str, Any]:
+    """Park at the reproduced pose and observe the scripted crossing after stopping."""
+    _wait_stack_ready(monitor, executor, require_target_gt=True)
+    _lock_target_near_gt(monitor, executor)
+    _send_trajectory(monitor, executor, 'manual', settle_wall=0.2)
+    _set_entity_pose(monitor, executor, 'target_person', -10.0, 0.0)
+
+    expected_state = BehaviorState.STATE_PARKED if parking_enabled else BehaviorState.STATE_IDLE
+    leave_tracking = time.monotonic() + 32.0
+    while time.monotonic() < leave_tracking:
+        executor.spin_once(timeout_sec=0.03)
+        state = monitor.latest_behavior
+        if state and (state.state, state.locked_target_id) == (expected_state, -1):
+            break
+    else:
+        raise RuntimeError(f'Automatic stop did not reach state {expected_state}')
+
+    _send_trajectory(monitor, executor, 'multi_target_cross', settle_wall=0.2)
+    crossing_ready = time.monotonic() + 30.0
+    while time.monotonic() < crossing_ready:
+        executor.spin_once(timeout_sec=0.03)
+        # Place the robot only after the distractor has left the original
+        # collision area. Its return must be handled by the live stack.
+        if monitor.latest_obstacles_gt and monitor.latest_obstacles_gt[0][1] < -0.95:
+            break
+    else:
+        raise RuntimeError('Distractor did not leave the reproducible parking area')
+    _set_entity_pose(monitor, executor, 'go2_edu', 3.00, 2.48, 0.30)
+    _spin_for(executor, 0.2)
+
+    get_pose = monitor.create_client(GetEntityState, '/gazebo/get_entity_state')
+    if not get_pose.wait_for_service(timeout_sec=3.0):
+        raise RuntimeError('Gazebo did not expose its live entity poses')
+    monitor.start_window(
+        static_obstacles=_world_obstacles('tracking_dynamic'),
+        dynamic_radii=_load_dynamic_obstacle_radii(),
+    )
+    start = monitor.sim_time_sec()
+    deadline = time.monotonic() + 95.0
+    live_poses = []
+    request = GetEntityState.Request(name='distractor_person', reference_frame='world')
+    pending = None
+    next_poll = start
+    while monitor.sim_time_sec() - start < 34.0 and time.monotonic() < deadline:
+        executor.spin_once(timeout_sec=0.025)
+        now = monitor.sim_time_sec()
+        if pending is not None and pending.done():
+            response = pending.result()
+            if response.success and monitor.latest_odom is not None:
+                person = response.state.pose.position
+                clearance = robot_clearance_to_obstacles(
+                    *monitor.latest_odom[:3], (), [(person.x, person.y, 0.24)]
+                )
+                live_poses.append((now, person.y, clearance))
+            pending = None
+        if pending is None and now >= next_poll:
+            pending = get_pose.call_async(request)
+            next_poll = now + 0.15
+    elapsed = monitor.sim_time_sec() - start
+    monitor.stop_window()
+    metrics = monitor.summarize_window()
+    first_yield = next(
+        (sample for sample in monitor.samples
+         if sample.cmd_speed > 0.035 and math.isfinite(sample.clearance_m)), None
+    )
+    closest = min(monitor.samples, key=lambda sample: sample.clearance_m, default=None)
+    lead_clearance = first_yield.clearance_m if first_yield is not None else None
+    last_pose = monitor.samples[-1].odom_xyyaw if monitor.samples else None
+    still_since = monitor.samples[-1].sim_sec - 5.0 if monitor.samples else 0.0
+    final_samples = [sample for sample in monitor.samples if sample.sim_sec >= still_since]
+    final_speed = max(
+        (sample.odom_speed for sample in final_samples if sample.odom_speed is not None),
+        default=math.inf,
+    )
+    live_nearest = min(live_poses, key=lambda pose: pose[2], default=None)
+    actual_y = [pose[1] for pose in live_poses]
+    poses_before_crossing = [
+        s.odom_xyyaw for s in monitor.samples
+        if s.odom_xyyaw is not None and live_nearest is not None and s.sim_sec <= live_nearest[0]
+    ]
+    shift_before_crossing = max(
+        (math.dist(poses_before_crossing[0][:2], p[:2]) for p in poses_before_crossing),
+        default=0.0,
+    )
+    metrics.update(
+        observation_sim_sec=round(elapsed, 3),
+        first_yield_clearance_m=round(lead_clearance, 3) if lead_clearance is not None else None,
+        first_yield_sec=round(first_yield.sim_sec - monitor.window_start_sim, 3) if first_yield else None,
+        closest_approach_sec=round(closest.sim_sec - monitor.window_start_sim, 3) if closest else None,
+        gazebo_distractor_clearance_m=round(live_nearest[2], 3) if live_nearest else None,
+        gazebo_distractor_pose_samples=len(live_poses),
+        shift_before_crossing_m=round(shift_before_crossing, 3),
+        final_odom_pose=last_pose,
+        final_5s_max_speed_mps=round(final_speed, 3) if math.isfinite(final_speed) else None,
+    )
+    assertions = {
+        'observed_full_crossing_after_stop': (
+            elapsed >= 34.0 and len(actual_y) >= 40 and min(actual_y) <= -2.0 and max(actual_y) >= 2.0
+        ),
+        'yielded_before_contact': (
+            lead_clearance is not None and lead_clearance > 0.03 and shift_before_crossing >= 0.10
+        ),
+        'collision_samples_zero': metrics['collision_samples'] == 0,
+        'gazebo_distractor_clearance_positive': live_nearest is not None and live_nearest[2] > 0.0,
+        'returned_to_standstill': len(final_samples) >= 25 and final_speed <= 0.025,
+        'target_stayed_unlocked': (
+            bool(monitor.samples) and all(
+                sample.behavior_locked_id == -1 and sample.behavior_state in (-1, expected_state)
+                for sample in monitor.samples
+            )
+        ),
+    }
+    summary = (
+        f"sim={elapsed:.1f}s collisions={metrics['collision_samples']} "
+        f"min_clr={_distance_text(metrics['min_obstacle_clearance_m'])} "
+        f"yield_clr={_distance_text(metrics['first_yield_clearance_m'])} "
+        f"final_speed={final_speed:.3f}m/s"
+    )
+    return {
+        'name': '9_moving_obstacle_after_parking', 'passed': all(assertions.values()),
+        'summary': summary, 'metrics': metrics, 'assertions': assertions,
+    }
+
+
+def run_scenario_9_parking(log_dir: str) -> Dict[str, Any]:
+    parking_enabled = os.environ.get('GO2_E2E_PARKING_ENABLED', 'true') == 'true'
+    cmd = _sim_launch_cmd(
+        world='tracking_dynamic', trajectory='static', sim_mode='kinematic',
+        enable_rviz=os.environ.get('GO2_E2E_ENABLE_RVIZ', 'false') == 'true',
+    )
+    cmd.append(f"park_after_search_timeout:={'true' if parking_enabled else 'false'}")
+    with managed_launch(cmd, os.path.join(log_dir, '9_moving_obstacle_after_parking.log')):
+        monitor = BenchmarkMonitorNode(use_sim_time=True)
+        executor = SingleThreadedExecutor()
+        executor.add_node(monitor)
+        try:
+            return observe_parking_crossing(monitor, executor, parking_enabled)
+        finally:
+            executor.shutdown()
+            monitor.destroy_node()
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description='Go2 Intelligent Tracking Quantitative E2E Benchmark Runner')
     parser.add_argument(
         '--scenario',
         default='all',
-        choices=['all', '1a', '1b', '2', '3', '4', '5', '6_7', '8a', '8b'],
+        choices=['all', '1a', '1b', '2', '3', '4', '5', '6_7', '8a', '8b', '9'],
         help='Which benchmark scenario(s) to run',
     )
     default_out = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'results'))
@@ -1043,8 +1191,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             '6_7': lambda: run_scenario_6_and_7_gesture_dashboard_faults(log_dir),
             '8a': lambda: [run_scenario_8a_nav2_mppi(log_dir)],
             '8b': lambda: [run_scenario_8b_real_dry_run(log_dir)],
+            '9': lambda: [run_scenario_9_parking(log_dir)],
         }
-        order = ['1a', '1b', '2', '3', '4', '5', '6_7', '8a', '8b'] if args.scenario == 'all' else [args.scenario]
+        order = list(runners) if args.scenario == 'all' else [args.scenario]
         for key in order:
             print(f'=== Running scenario {key} ===', flush=True)
             res_list = runners[key]()
@@ -1060,7 +1209,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     env_meta = {
         'os': platform.freedesktop_os_release().get('PRETTY_NAME', 'Linux'),
         'kernel': platform.release(),
-        'sim_mode': os.environ.get('GO2_E2E_SIM_MODE', 'quadruped'),
+        'sim_mode': 'kinematic' if args.scenario == '9' else os.environ.get('GO2_E2E_SIM_MODE', 'quadruped'),
         'sim_camera_profile': os.environ.get('GO2_E2E_CAMERA_PROFILE', 'standard'),
         'quadruped_tuning': os.environ.get('GO2_E2E_QUADRUPED_TUNING', 'false'),
         'perception_device': os.environ.get('GO2_E2E_PERCEPTION_DEVICE', 'cuda:0'),
@@ -1069,6 +1218,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         'ros_domain_id': os.environ.get('ROS_DOMAIN_ID', '92'),
         'scenario_filter': args.scenario,
     }
+    if args.scenario == '9':
+        env_meta['rviz_enabled'] = os.environ.get('GO2_E2E_ENABLE_RVIZ', 'false') == 'true'
+        env_meta['parking_enabled'] = os.environ.get('GO2_E2E_PARKING_ENABLED', 'true') == 'true'
     paths = write_benchmark_reports(args.output_dir, scenarios, env_meta)
     print(f"Reports written: {paths['json']} , {paths['markdown']}", flush=True)
 

@@ -172,6 +172,39 @@ TEST(VelocitySmootherTest, WatchdogTimeoutBypassAndBehaviorArbitration) {
   EXPECT_EQ(dec.reason, "BEHAVIOR_ESTOP");
 }
 
+TEST(VelocitySmootherTest, ParkedAcceptsOnlyPlanningCommandsReceivedDuringParking) {
+  SmootherSourceInput src;
+  src.has_behavior = true;
+  src.behavior_age_sec = 0.02;
+  src.behavior_state = bs::STATE_PARKED;
+  src.parked_elapsed_sec = 0.05;
+  src.allow_direct_tracking_bypass = true;
+  src.has_tracking = true;
+  src.tracking_age_sec = 0.01;
+  src.tracking_cmd = Twist2D{0.30, 0.0, 0.20};
+  EXPECT_TRUE(arbitrateSmootherInput(src).force_zero_target);
+
+  src.has_planning = true;
+  src.planning_cmd = Twist2D{0.10, 0.0, -0.15};
+  src.planning_age_sec = 0.10;
+  EXPECT_TRUE(arbitrateSmootherInput(src).force_zero_target);
+
+  src.planning_age_sec = 0.03;
+  auto decision = arbitrateSmootherInput(src);
+  EXPECT_FALSE(decision.force_zero_target);
+  EXPECT_EQ(decision.active_source, "PLANNING");
+  EXPECT_DOUBLE_EQ(decision.raw_target.vx, 0.10);
+
+  src.parked_elapsed_sec = 0.50;
+  src.planning_age_sec = 0.21;
+  EXPECT_TRUE(arbitrateSmootherInput(src).force_zero_target);
+
+  src.planning_age_sec = 0.03;
+  src.require_behavior_state = false;
+  src.behavior_age_sec = 0.61;
+  EXPECT_TRUE(arbitrateSmootherInput(src).force_zero_target);
+}
+
 int main(int argc, char** argv) {
   testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();

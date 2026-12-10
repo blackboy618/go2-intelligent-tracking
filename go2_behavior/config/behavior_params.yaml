@@ -14,6 +14,7 @@ behavior_manager_node:
 
     # Lock / safety policies
     clear_lock_on_search_timeout: true
+    park_after_search_timeout: false
     clear_lock_on_estop: true
     require_safety_status: false
     safety_stale_sec: 1.00

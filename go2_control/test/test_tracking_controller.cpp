@@ -197,6 +197,33 @@ TEST(TrackingControllerTest, BehaviorStatesOcclusionDecayAndSearch) {
   EXPECT_NEAR(search_res.cmd.wz, -0.45, 1e-6);
 }
 
+TEST(TrackingControllerTest, ParkedProducesNoTrackingCommand) {
+  TrackingController ctrl(makeConfig());
+  const OdomInput odom{true, 0.0, 0.0, 0.0};
+  const auto target = validTarget(2.5, 0.4);
+  ASSERT_TRUE(ctrl.step(target, activeBehavior(), odom, 0.033).active);
+
+  auto res = ctrl.step(target, activeBehavior(bs::STATE_PARKED), odom, 0.033);
+  EXPECT_FALSE(res.active);
+  EXPECT_EQ(res.mode_label, "PARKED");
+  EXPECT_DOUBLE_EQ(res.cmd.vx, 0.0);
+  EXPECT_DOUBLE_EQ(res.cmd.vy, 0.0);
+  EXPECT_DOUBLE_EQ(res.cmd.wz, 0.0);
+}
+
+TEST(TrackingControllerTest, StaleParkedStateKeepsTrackingInactiveInOptionalBehaviorMode) {
+  auto cfg = makeConfig();
+  cfg.require_behavior_state = false;
+  TrackingController ctrl(cfg);
+  const OdomInput odom{true, 0.0, 0.0, 0.0};
+  auto parked = activeBehavior(bs::STATE_PARKED);
+  parked.age_sec = cfg.behavior_timeout_sec + 0.1;
+
+  const auto res = ctrl.step(validTarget(2.5, 0.4), parked, odom, 0.033);
+  EXPECT_FALSE(res.active);
+  EXPECT_DOUBLE_EQ(res.cmd.vx, 0.0);
+}
+
 TEST(TrackingControllerTest, NonFiniteInputsSanitizedSafely) {
   TrackingController ctrl(makeConfig());
   const auto beh = activeBehavior();

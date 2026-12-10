@@ -152,6 +152,7 @@ class BehaviorManagerNode(Node):
         self.declare_parameter('search_sweep_half_sec', defaults.search_sweep_half_sec)
         self.declare_parameter('search_default_bearing_rad', defaults.search_default_bearing_rad)
         self.declare_parameter('clear_lock_on_search_timeout', defaults.clear_lock_on_search_timeout)
+        self.declare_parameter('park_after_search_timeout', defaults.park_after_search_timeout)
         self.declare_parameter('clear_lock_on_estop', defaults.clear_lock_on_estop)
         self.declare_parameter('require_safety_status', defaults.require_safety_status)
         self.declare_parameter('safety_stale_sec', defaults.safety_stale_sec)
@@ -212,6 +213,7 @@ class BehaviorManagerNode(Node):
             search_sweep_half_sec=float(self.get_parameter('search_sweep_half_sec').value),
             search_default_bearing_rad=float(self.get_parameter('search_default_bearing_rad').value),
             clear_lock_on_search_timeout=bool(self.get_parameter('clear_lock_on_search_timeout').value),
+            park_after_search_timeout=bool(self.get_parameter('park_after_search_timeout').value),
             clear_lock_on_estop=bool(self.get_parameter('clear_lock_on_estop').value),
             require_safety_status=bool(self.get_parameter('require_safety_status').value),
             safety_stale_sec=float(self.get_parameter('safety_stale_sec').value),

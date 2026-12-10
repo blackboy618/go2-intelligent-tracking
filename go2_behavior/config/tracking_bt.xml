@@ -34,11 +34,11 @@
           <Action ID="OccludedPredict"/>
           <Action ID="SearchTarget"/>
           <Action ID="SafetyHoldWait"/>
-          <Action ID="SearchTimeoutIdle"/>
+          <Action ID="SearchTimeout"/>
         </Fallback>
       </Sequence>
 
-      <!-- Priority 6: Safe Idle -->
+      <!-- Priority 6: Idle or hold PARKED -->
       <Action ID="IdleAction"/>
     </Fallback>
   </BehaviorTree>

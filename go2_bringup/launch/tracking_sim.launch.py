@@ -97,6 +97,10 @@ def _launch_setup(context, *args, **kwargs):
             publish_debug_image=publish_debug,
             auto_lock_on_start=auto_lock,
             perception_imgsz=perception_imgsz,
+            park_after_search_timeout=(
+                world == 'tracking_dynamic' and sim_mode == 'kinematic' and planner_mode == 'v2_dwa'
+                and parse_bool(LaunchConfiguration('park_after_search_timeout').perform(context))
+            ),
         )
     )
 
@@ -232,6 +236,10 @@ def generate_launch_description():
             description='Launch RViz2 tracking console (true|false)',
         ),
         DeclareLaunchArgument('use_sim_time', default_value='true', description='Use Gazebo /clock'),
+        DeclareLaunchArgument(
+            'park_after_search_timeout', default_value='true',
+            description='Watch for moving obstacles after automatic search timeout in V2 kinematic dynamic simulation',
+        ),
         DeclareLaunchArgument('perception_device', default_value='cuda:0', description='Detector device'),
         DeclareLaunchArgument(
             'perception_imgsz',

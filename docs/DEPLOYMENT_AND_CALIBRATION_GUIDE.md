@@ -102,6 +102,20 @@ GO2_E2E_PERCEPTION_DEVICE=cpu GO2_E2E_PERCEPTION_IMGSZ= \
     --output-dir "$(mktemp -d)"
 ```
 
+In the V2 kinematic dynamic world, the automatic timeout after losing a target
+enters `PARKED`. It keeps checking the predicted paths of moving obstacles and
+can make a short translation before an obstacle reaches the stopping point.
+Manual stop, pause, and E-stop retain their stop behavior. Scenario 9 lets the
+search time out, places the robot at the reproduced parking position, and
+observes the scripted obstacles for another 34 simulated seconds.
+
+```bash
+GO2_E2E_PERCEPTION_DEVICE=cpu GO2_E2E_CAMERA_PROFILE=standard \
+GO2_E2E_PERCEPTION_IMGSZ= GO2_E2E_ENABLE_RVIZ=true \
+  bash go2_tests/scripts/run_e2e_benchmarks.sh --scenario 9 \
+    --output-dir "$(mktemp -d)"
+```
+
 ### 1.5 CHAMP quadruped simulation and CPU tests
 
 For `sim_mode:=quadruped`, install `ros-humble-gazebo-ros2-control`, `ros-humble-joint-trajectory-controller`, and `ros-humble-joint-state-broadcaster`. Build the ROS 2 CHAMP `champ_base` package and its dependencies in a separate colcon workspace. The VMware validation used CHAMP revision `049b33c` on the `ros2` branch, including its recursive submodules. Source the CHAMP workspace before sourcing this project's `scripts/env.sh`. [CHAMP ROS 2 source](https://github.com/chvmp/champ/tree/049b33ccaf77847bbea168cbb0a11c260ce119cd)

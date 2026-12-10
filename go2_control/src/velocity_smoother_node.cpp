@@ -70,7 +70,10 @@ class VelocitySmootherNode : public rclcpp::Node {
 
     planning_sub_ = create_subscription<geometry_msgs::msg::Twist>(
         planning_cmd_topic_, cmd_qos,
-        std::bind(&VelocitySmootherNode::planningCallback, this, std::placeholders::_1));
+        [this](geometry_msgs::msg::Twist::ConstSharedPtr msg) { planningCallback(msg, false); });
+    parking_sub_ = create_subscription<geometry_msgs::msg::Twist>(
+        declare_parameter<std::string>("parking_cmd_topic", "/planning/parking_cmd_vel"), cmd_qos,
+        [this](geometry_msgs::msg::Twist::ConstSharedPtr msg) { planningCallback(msg, true); });
 
     if (allow_direct_tracking_bypass_ && !tracking_cmd_topic_.empty() &&
         tracking_cmd_topic_ != planning_cmd_topic_) {
@@ -105,7 +108,10 @@ class VelocitySmootherNode : public rclcpp::Node {
            std::isfinite(msg.angular.y) && std::isfinite(msg.angular.z);
   }
 
-  void planningCallback(const geometry_msgs::msg::Twist::ConstSharedPtr msg) {
+  void planningCallback(const geometry_msgs::msg::Twist::ConstSharedPtr msg, bool parking) {
+    if (parking != (behavior_state_ == behavior_state::STATE_PARKED)) {
+      return;
+    }
     if (!isFiniteMsg(*msg)) {
       RCLCPP_WARN_THROTTLE(
           get_logger(), *get_clock(), 1000,
@@ -133,8 +139,18 @@ class VelocitySmootherNode : public rclcpp::Node {
   }
 
   void behaviorCallback(const go2_interfaces::msg::BehaviorState::ConstSharedPtr msg) {
+    const auto now = std::chrono::steady_clock::now();
+    if (msg->state != behavior_state_) {
+      if (msg->state == behavior_state::STATE_PARKED) {
+        parked_entry_steady_ = now;
+        has_planning_ = false;
+      } else if (behavior_state_ == behavior_state::STATE_PARKED) {
+        // Wait for a new plan after parking relinquishes control.
+        has_planning_ = false;
+      }
+    }
     behavior_state_ = msg->state;
-    last_behavior_steady_ = std::chrono::steady_clock::now();
+    last_behavior_steady_ = now;
     has_behavior_ = true;
 
     if (behavior_state_ == behavior_state::STATE_ESTOP ||
@@ -175,6 +191,9 @@ class VelocitySmootherNode : public rclcpp::Node {
     src.behavior_state = behavior_state_;
     src.require_behavior_state = require_behavior_state_;
     src.behavior_timeout_sec = behavior_timeout_sec_;
+    if (behavior_state_ == behavior_state::STATE_PARKED) {
+      src.parked_elapsed_sec = std::chrono::duration<double>(now - parked_entry_steady_).count();
+    }
 
     const ArbiterDecision dec = arbitrateSmootherInput(src);
 
@@ -219,11 +238,13 @@ class VelocitySmootherNode : public rclcpp::Node {
   std::chrono::steady_clock::time_point last_planning_steady_;
   std::chrono::steady_clock::time_point last_tracking_steady_;
   std::chrono::steady_clock::time_point last_behavior_steady_;
+  std::chrono::steady_clock::time_point parked_entry_steady_;
   std::chrono::steady_clock::time_point last_step_steady_;
   std::string last_reason_;
 
   rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr cmd_pub_;
   rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr planning_sub_;
+  rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr parking_sub_;
   rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr tracking_sub_;
   rclcpp::Subscription<go2_interfaces::msg::BehaviorState>::SharedPtr behavior_sub_;
   rclcpp::TimerBase::SharedPtr timer_;

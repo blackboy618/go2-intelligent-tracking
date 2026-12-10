@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <limits>
 #include <string>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
@@ -62,6 +63,62 @@ struct DynamicObstacle2D {
   double vy{0.0};
   double radius{0.25};
   bool is_moving{false};
+  int id{-1};
+  int hits{-1};
+};
+
+class ParkingObstacleMemory {
+ public:
+  void clear() { tracks_.clear(); }
+
+  void update(const std::vector<DynamicObstacle2D>& observations, double now) {
+    for (auto it = tracks_.begin(); it != tracks_.end();) {
+      const double age = now - it->second.stamp;
+      if (age < 0.0 || age > retention_sec) {
+        it = tracks_.erase(it);
+      } else {
+        ++it;
+      }
+    }
+    for (auto obstacle : observations) {
+      if (!obstacle.is_moving || obstacle.id < 0) continue;
+      const auto previous = tracks_.find(obstacle.id);
+      if (previous != tracks_.end()) {
+        // Smooth velocity in odom so changes in the robot heading and a
+        // shifting visible edge do not steer the prediction.
+        const auto& old = previous->second.obstacle;
+        if (obstacle.hits >= 0 && obstacle.hits == old.hits) continue;
+        if (obstacle.hits >= old.hits) {
+          obstacle.vx = 0.75 * old.vx + 0.25 * obstacle.vx;
+          obstacle.vy = 0.75 * old.vy + 0.25 * obstacle.vy;
+        }
+      }
+      tracks_[obstacle.id] = {obstacle, now};
+    }
+  }
+
+  std::vector<DynamicObstacle2D> predict(double now) const {
+    std::vector<DynamicObstacle2D> predictions;
+    for (const auto& item : tracks_) {
+      const auto& track = item.second;
+      const double age = now - track.stamp;
+      if (age < 0.0 || age > retention_sec) continue;
+      auto obstacle = track.obstacle;
+      obstacle.x += obstacle.vx * age;
+      obstacle.y += obstacle.vy * age;
+      obstacle.radius = std::max(0.24, obstacle.radius) + 0.045 * age;
+      predictions.push_back(obstacle);
+    }
+    return predictions;
+  }
+
+ private:
+  static constexpr double retention_sec = 3.3;
+  struct Track {
+    DynamicObstacle2D obstacle;
+    double stamp;
+  };
+  std::unordered_map<int, Track> tracks_;
 };
 
 struct TargetGoal2D {
@@ -247,6 +304,107 @@ class DwaLocalPlanner {
   void resetState() {
     prev_cmd_ = Twist2D{};
     last_evasion_sign_ = 0.0;
+    parking_yielding_ = false;
+  }
+
+  DwaOutput computeParking(
+      const std::vector<ObstaclePoint2D>& static_obs,
+      const std::vector<DynamicObstacle2D>& moving_obs,
+      const ScanSectorMetrics& scan) {
+    DwaOutput out;
+    out.mode_used = "v2_parking";
+    if (scan.omni_min_m <= cfg_.omni_stop_distance_m || moving_obs.empty()) {
+      return out;
+    }
+
+    constexpr double horizon_sec = 4.8;
+    constexpr double reaction_sec = 0.25;
+    constexpr double shift_sec = 3.1;
+    constexpr double dt = 0.15;
+    const auto held_distance = [&](double ox, double oy) {
+      return std::min(
+          std::hypot(ox - cfg_.robot_front_circle_x, oy),
+          std::hypot(ox - cfg_.robot_rear_circle_x, oy));
+    };
+    const auto clearance = [&](const Twist2D& cmd, bool consider_static) {
+      double dynamic_clearance = std::numeric_limits<double>::infinity();
+      for (double t = dt; t <= horizon_sec; t += dt) {
+        // Predict a brief translation followed by a stationary hold, with time
+        // allowed for the command to pass through the velocity smoother.
+        const double shift_t = std::clamp(t - reaction_sec, 0.0, shift_sec);
+        const double x = cmd.vx * shift_t;
+        const double y = cmd.vy * shift_t;
+        const auto footprint_distance = [&](double ox, double oy) {
+          return std::min(
+              std::hypot(ox - x - cfg_.robot_front_circle_x, oy - y),
+              std::hypot(ox - x - cfg_.robot_rear_circle_x, oy - y));
+        };
+        if (consider_static && t <= reaction_sec + shift_sec + dt) {
+          for (const auto& point : static_obs) {
+            const double limit = std::min(
+                cfg_.robot_circle_radius + 0.03, held_distance(point.x, point.y));
+            if (footprint_distance(point.x, point.y) < limit - 1e-3) {
+              return -std::numeric_limits<double>::infinity();
+            }
+          }
+        }
+        for (const auto& obstacle : moving_obs) {
+          if (!obstacle.is_moving) continue;
+          const double radius = std::clamp(obstacle.radius, 0.24, 0.50);
+          const double ox = obstacle.x + obstacle.vx * t;
+          const double oy = obstacle.y + obstacle.vy * t;
+          const double distance = footprint_distance(ox, oy);
+          const double physical_clearance = distance - cfg_.robot_circle_radius - radius;
+          if (consider_static && t <= 0.60 && physical_clearance <= 0.0 &&
+              distance < held_distance(ox, oy) - 1e-3) {
+            return -std::numeric_limits<double>::infinity();
+          }
+          if (t <= 0.60 && physical_clearance > 0.0) continue;
+          const double buffer = 0.12 + 0.035 * t;
+          dynamic_clearance = std::min(dynamic_clearance, physical_clearance - buffer);
+        }
+      }
+      return dynamic_clearance;
+    };
+
+    const double hold_clearance = clearance(Twist2D{}, false);
+    out.min_clearance_m = hold_clearance;
+    if (hold_clearance >= (parking_yielding_ ? 0.10 : 0.0)) {
+      parking_yielding_ = false;
+      return out;
+    }
+
+    double best_clearance = hold_clearance + 0.03;
+    const double forward = std::min(0.20, cfg_.vx_max);
+    const double reverse = std::max(-0.20, cfg_.vx_min);
+    const double lateral = std::min(0.20, cfg_.vy_max);
+    const std::vector<Twist2D> candidates = {
+        {0.0, lateral, 0.0}, {0.0, -lateral, 0.0}, {reverse, 0.0, 0.0}, {forward, 0.0, 0.0},
+        {0.7 * reverse, 0.7 * lateral, 0.0}, {0.7 * reverse, -0.7 * lateral, 0.0},
+        {0.7 * forward, 0.7 * lateral, 0.0}, {0.7 * forward, -0.7 * lateral, 0.0},
+    };
+    for (const auto& cmd : candidates) {
+      // Leave room for the downstream safety supervisor's directional stop latches.
+      if ((cmd.vx > 0.0 && scan.front_min_m < 0.56) ||
+          (cmd.vx < 0.0 && scan.rear_min_m < 0.56) ||
+          (cmd.vy > 0.0 && scan.left_min_m < 0.46) ||
+          (cmd.vy < 0.0 && scan.right_min_m < 0.46)) {
+        continue;
+      }
+      const double candidate_clearance = clearance(cmd, true);
+      if (candidate_clearance > best_clearance) {
+        best_clearance = candidate_clearance;
+        out.cmd = cmd;
+        out.min_clearance_m = candidate_clearance;
+        out.bypass_active = true;
+      }
+    }
+    out.blocked = !out.bypass_active;
+    if (out.bypass_active) {
+      parking_yielding_ = true;
+      out.trajectory = {{0.0, 0.0, 0.0}, {out.cmd.vx * shift_sec, out.cmd.vy * shift_sec, 0.0}};
+    }
+    return out;
   }
 
   DwaOutput compute(
@@ -934,6 +1092,7 @@ class DwaLocalPlanner {
   PlannerConfig cfg_;
   Twist2D prev_cmd_{};
   double last_evasion_sign_{0.0};
+  bool parking_yielding_{false};
 };
 
 }  // namespace go2_navigation

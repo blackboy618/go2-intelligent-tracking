@@ -12,6 +12,7 @@ from go2_behavior.behavior_logic import (
     STATE_FAULT,
     STATE_IDLE,
     STATE_OCCLUDED_PREDICT,
+    STATE_PARKED,
     STATE_PAUSED,
     STATE_SEARCHING,
     STATE_TRACKING,
@@ -129,6 +130,7 @@ def test_occlusion_to_search_and_safe_timeout_to_idle():
 
 def test_safety_blocks_search_when_unsafe():
     cfg = BehaviorConfig(
+        park_after_search_timeout=True,
         occlusion_enter_sec=0.30,
         occlusion_predict_sec=1.0,
         safety_hold_timeout_sec=3.0,
@@ -166,6 +168,77 @@ def test_safety_blocks_search_when_unsafe():
     out_timeout = sup.tick(5.40)
     assert out_timeout.state == STATE_IDLE
     assert out_timeout.locked_target_id == -1
+
+
+def _searching_supervisor() -> BehaviorSupervisor:
+    cfg = BehaviorConfig(
+        auto_lock_on_start=True,
+        occlusion_predict_sec=0.1,
+        search_timeout_sec=0.5,
+        park_after_search_timeout=True,
+    )
+    sup = BehaviorSupervisor(cfg)
+    sup.on_detections([_person(5, now=0.1)], now=0.1)
+    assert sup.tick(0.1).state == STATE_TRACKING
+    sup.on_detections([], now=0.5)
+    assert sup.tick(0.5).state == STATE_OCCLUDED_PREDICT
+    assert sup.tick(0.7).state == STATE_SEARCHING
+    return sup
+
+
+def test_autonomous_search_timeout_parks_until_explicit_resume():
+    sup = _searching_supervisor()
+    out = sup.tick(1.3)
+    assert out.state == STATE_PARKED
+    assert out.state_name == 'PARKED'
+    assert out.locked_target_id == -1
+    assert out.predicted_target is None
+
+    sup.on_detections([_person(9, now=1.4)], now=1.4)
+    out = sup.tick(1.4)
+    assert out.state_name == 'PARKED'
+    assert out.locked_target_id == -1
+
+    ok, state, _ = sup.handle_set_tracking_mode('resume', now=1.5)
+    assert ok and state == STATE_TRACKING
+    assert sup.tick(1.5).locked_target_id == 9
+
+
+def test_manual_search_timeout_does_not_park_even_with_a_lock():
+    sup = _searching_supervisor()
+    ok, state, _ = sup.handle_set_tracking_mode('search', now=0.8)
+    assert ok and state == STATE_SEARCHING
+    out = sup.tick(1.3)
+    assert out.state == STATE_IDLE
+    assert out.locked_target_id == -1
+
+
+def test_search_timeout_with_preserved_lock_does_not_park():
+    sup = _searching_supervisor()
+    sup.cfg.clear_lock_on_search_timeout = False
+    out = sup.tick(1.3)
+    assert out.state == STATE_IDLE
+    assert out.locked_target_id == 5
+
+
+def test_parked_yields_to_operator_and_safety_states():
+    for command, expected in (('stop', STATE_IDLE), ('pause', STATE_PAUSED), ('fault', STATE_FAULT)):
+        sup = _searching_supervisor()
+        assert sup.tick(1.3).state_name == 'PARKED'
+        assert sup.handle_set_tracking_mode(command, now=1.4)[:2] == (True, expected)
+        assert sup.tick(1.4).state == expected
+
+    sup = _searching_supervisor()
+    assert sup.tick(1.3).state_name == 'PARKED'
+    sup.handle_set_target_lock(False, -1, '', 0.0, 0.0, now=1.4)
+    assert sup.tick(1.4).state == STATE_IDLE
+
+    sup = _searching_supervisor()
+    assert sup.tick(1.3).state_name == 'PARKED'
+    sup.on_safety_status(SafetyRecord(estop_active=True, safe_to_move=False), now=1.4)
+    assert sup.tick(1.4).state == STATE_ESTOP
+    sup.on_safety_status(SafetyRecord(estop_active=False, safe_to_move=True), now=1.5)
+    assert sup.tick(1.5).state == STATE_IDLE
 
 
 def test_crossing_concurrent_distractor_cannot_hijack_locked_target():

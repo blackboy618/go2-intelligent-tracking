@@ -117,6 +117,7 @@ def build_core_perception_fusion_behavior(
     publish_debug_image: bool,
     auto_lock_on_start: bool,
     perception_imgsz: str = '',
+    park_after_search_timeout: bool = False,
 ) -> List:
     sim_time_str = bool_str(use_sim_time)
     model_path = resolve_perception_model_path(perception_backend)
@@ -144,6 +145,7 @@ def build_core_perception_fusion_behavior(
             {
                 'use_sim_time': sim_time_str,
                 'auto_lock_on_start': bool_str(auto_lock_on_start),
+                'park_after_search_timeout': bool_str(park_after_search_timeout),
             },
         ),
     ]

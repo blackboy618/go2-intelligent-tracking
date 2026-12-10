@@ -358,6 +358,55 @@ TEST(Go2NavigationTest, V2DwaEscapeDoesNotChargeIntoFrontStopConeOrTunnel) {
   EXPECT_GT(std::hypot(out.cmd.vx, out.cmd.vy), 0.10);
 }
 
+TEST(Go2NavigationTest, ParkingYieldsBeforeAnObstacleReachesTheStopPoint) {
+  DwaLocalPlanner planner;
+  ScanSectorMetrics scan;
+  scan.omni_min_m = 1.2;
+  const auto approach = planner.computeParking(
+      {}, {{0.05, -1.3, 0.0, 0.39, 0.24, true}}, scan);
+  EXPECT_TRUE(approach.bypass_active);
+  EXPECT_GT(std::hypot(approach.cmd.vx, approach.cmd.vy), 0.12);
+  EXPECT_EQ(approach.cmd.wz, 0.0);
+
+  const auto passed = planner.computeParking(
+      {}, {{0.05, 1.3, 0.0, 0.39, 0.24, true}}, scan);
+  EXPECT_FALSE(passed.bypass_active);
+  EXPECT_EQ(std::hypot(passed.cmd.vx, passed.cmd.vy), 0.0);
+}
+
+TEST(Go2NavigationTest, ParkingPreservesTheNearFieldStop) {
+  DwaLocalPlanner planner;
+  ScanSectorMetrics scan;
+  scan.omni_min_m = 0.20;
+  const auto stopped = planner.computeParking(
+      {}, {{0.1, -0.45, 0.0, 0.39, 0.24, true}}, scan);
+  EXPECT_EQ(std::hypot(stopped.cmd.vx, stopped.cmd.vy), 0.0);
+}
+
+TEST(Go2NavigationTest, ParkingChecksAQuickCrossingDuringTheResponseDelay) {
+  DwaLocalPlanner planner;
+  ScanSectorMetrics scan;
+  scan.omni_min_m = 0.65;
+  const auto crossing = planner.computeParking(
+      {}, {{0.695, -0.345, 0.0, 1.15, 0.24, true}}, scan);
+  EXPECT_TRUE(crossing.bypass_active);
+}
+
+TEST(Go2NavigationTest, ParkingRemembersAConfirmedTrackThroughBriefOcclusion) {
+  ParkingObstacleMemory memory;
+  const DynamicObstacle2D last_seen{3.3, 0.8, 0.0, 0.32, 0.24, true, 12, 4};
+  memory.update({last_seen}, 10.0);
+  memory.update({last_seen}, 10.2);
+  memory.update({}, 11.0);
+  const auto predicted = memory.predict(12.5);
+  ASSERT_EQ(predicted.size(), 1u);
+  EXPECT_NEAR(predicted[0].y, 1.60, 1e-6);
+  EXPECT_GT(predicted[0].radius, 0.24);
+  EXPECT_TRUE(memory.predict(14.0).empty());
+  memory.clear();
+  EXPECT_TRUE(memory.predict(12.5).empty());
+}
+
 TEST(Go2NavigationTest, SanitizesNanAndInfCommandsSafely) {
   PlannerConfig cfg;
   DwaLocalPlanner planner(cfg);

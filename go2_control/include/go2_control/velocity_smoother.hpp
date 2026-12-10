@@ -249,6 +249,7 @@ struct SmootherSourceInput {
   uint8_t behavior_state{behavior_state::STATE_IDLE};
   bool require_behavior_state{true};
   double behavior_timeout_sec{0.60};
+  double parked_elapsed_sec{0.0};
 };
 
 struct ArbiterDecision {
@@ -263,18 +264,14 @@ struct ArbiterDecision {
 inline ArbiterDecision arbitrateSmootherInput(const SmootherSourceInput& in) {
   ArbiterDecision out;
 
-  // Check BehaviorState gating first
-  if (in.require_behavior_state) {
-    if (!in.has_behavior || in.behavior_age_sec > in.behavior_timeout_sec) {
-      out.force_zero_target = true;
-      out.hard_zero_immediate = false;
-      out.timed_out = true;
-      out.reason = in.has_behavior ? "BEHAVIOR_TIMEOUT" : "NO_BEHAVIOR_STATE";
-      return out;
-    }
+  const bool behavior_fresh = in.has_behavior && in.behavior_age_sec <= in.behavior_timeout_sec;
+  const bool parked = in.has_behavior && in.behavior_state == behavior_state::STATE_PARKED;
+  if ((in.require_behavior_state || parked) && !behavior_fresh) {
+    out.reason = in.has_behavior ? "BEHAVIOR_TIMEOUT" : "NO_BEHAVIOR_STATE";
+    return out;
   }
 
-  if (in.has_behavior && in.behavior_age_sec <= in.behavior_timeout_sec) {
+  if (behavior_fresh) {
     if (in.behavior_state == behavior_state::STATE_ESTOP ||
         in.behavior_state == behavior_state::STATE_FAULT) {
       out.force_zero_target = true;
@@ -298,9 +295,10 @@ inline ArbiterDecision arbitrateSmootherInput(const SmootherSourceInput& in) {
   }
 
   const bool planning_fresh =
-      in.has_planning && (in.planning_age_sec <= in.cmd_timeout_sec);
+      in.has_planning && (in.planning_age_sec <= in.cmd_timeout_sec) &&
+      (!parked || in.planning_age_sec < in.parked_elapsed_sec);
   const bool tracking_fresh =
-      in.allow_direct_tracking_bypass &&
+      !parked && in.allow_direct_tracking_bypass &&
       in.has_tracking && (in.tracking_age_sec <= in.cmd_timeout_sec);
 
   if (planning_fresh) {

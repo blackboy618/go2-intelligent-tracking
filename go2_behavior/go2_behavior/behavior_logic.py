@@ -30,6 +30,7 @@ STATE_SEARCHING = 3
 STATE_PAUSED = 4
 STATE_ESTOP = 5
 STATE_FAULT = 6
+STATE_PARKED = 7
 
 STATE_NAMES: Dict[int, str] = {
     STATE_IDLE: 'IDLE',
@@ -39,6 +40,7 @@ STATE_NAMES: Dict[int, str] = {
     STATE_PAUSED: 'PAUSED',
     STATE_ESTOP: 'ESTOP',
     STATE_FAULT: 'FAULT',
+    STATE_PARKED: 'PARKED',
 }
 
 GESTURE_NONE = 0
@@ -94,6 +96,7 @@ class BehaviorConfig:
     search_sweep_half_sec: float = 4.00
     search_default_bearing_rad: float = 0.55
     clear_lock_on_search_timeout: bool = True
+    park_after_search_timeout: bool = False
     clear_lock_on_estop: bool = True
     require_safety_status: bool = False
     safety_stale_sec: float = 1.00
@@ -157,6 +160,7 @@ class BehaviorSupervisor:
         self._last_bearing: float = 0.0
         self._search_sign: float = 1.0
         self._search_bearing_mag: float = self.cfg.search_default_bearing_rad
+        self._manual_search: bool = False
         self._explicit_lost_seen: bool = False
 
         self._detections: List[TargetRecord] = []
@@ -226,7 +230,7 @@ class BehaviorSupervisor:
                                 Action('OccludedPredict', lambda bb: self._act_occluded_predict(bb.get('now'))),
                                 Action('SearchTarget', lambda bb: self._act_search(bb.get('now'))),
                                 Action('SafetyHoldWait', lambda bb: self._act_safety_hold(bb.get('now'))),
-                                Action('SearchTimeoutIdle', lambda bb: self._act_search_timeout(bb.get('now'))),
+                                Action('SearchTimeout', lambda bb: self._act_search_timeout(bb.get('now'))),
                             ],
                         ),
                     ],
@@ -448,6 +452,7 @@ class BehaviorSupervisor:
             self._pending_pause = False
             self._pending_stop = False
             self._auto_lock_pending = (self._locked_target_id < 0)
+            self._manual_search = True
             self._prepare_search_direction()
             self._transition(STATE_SEARCHING, now, 'Manual search started via service')
             return (True, self._state, 'Searching for target')
@@ -509,6 +514,7 @@ class BehaviorSupervisor:
                 self._update_from_observation(matched, now)
                 self._transition(STATE_TRACKING, now, f'{source}: tracking locked id={self._locked_target_id}')
                 return (True, f'Tracking target id={self._locked_target_id}')
+            self._manual_search = True
             if self._safe_to_search(now):
                 self._prepare_search_direction()
                 self._transition(STATE_SEARCHING, now, f'{source}: locked target absent, searching')
@@ -528,6 +534,7 @@ class BehaviorSupervisor:
 
         if self._safe_to_search(now):
             self._auto_lock_pending = True
+            self._manual_search = True
             self._prepare_search_direction()
             self._transition(STATE_SEARCHING, now, f'{source}: scanning for "{self.cfg.default_target_class}"')
             return (True, f'Searching for "{self.cfg.default_target_class}"')
@@ -731,9 +738,18 @@ class BehaviorSupervisor:
         return NodeStatus.RUNNING
 
     def _act_search_timeout(self, now: float) -> NodeStatus:
+        search_timed_out = self._safe_to_search(now)
+        park = (
+            search_timed_out
+            and self._state == STATE_SEARCHING
+            and self._locked_target_id >= 0
+            and not self._manual_search
+            and self.cfg.clear_lock_on_search_timeout
+            and self.cfg.park_after_search_timeout
+        )
         reason = (
             'Search timeout expired; stopped safely'
-            if self._safe_to_search(now)
+            if search_timed_out
             else 'Search blocked by safety timeout; stopped in IDLE'
         )
         self._safety_hold_active = False
@@ -741,11 +757,14 @@ class BehaviorSupervisor:
         self._auto_lock_armed = False
         if self.cfg.clear_lock_on_search_timeout:
             self._unlock_target()
-        self._transition(STATE_IDLE, now, reason)
+        if park:
+            self._transition(STATE_PARKED, now, 'Search timeout expired; parking after target loss')
+        else:
+            self._transition(STATE_IDLE, now, reason)
         return NodeStatus.SUCCESS
 
     def _act_idle(self, now: float) -> NodeStatus:
-        if self._state != STATE_IDLE:
+        if self._state not in (STATE_IDLE, STATE_PARKED):
             self._transition(STATE_IDLE, now, 'Idle')
         return NodeStatus.SUCCESS
 
@@ -850,6 +869,7 @@ class BehaviorSupervisor:
         self._update_from_observation(target, now)
 
     def _update_from_observation(self, target: TargetRecord, now: float) -> None:
+        self._manual_search = False
         self._locked_target_id = int(target.target_id)
         if target.class_name:
             self._locked_class = target.class_name
@@ -875,6 +895,7 @@ class BehaviorSupervisor:
         self._explicit_lost_seen = False
 
     def _unlock_target(self) -> None:
+        self._manual_search = False
         self._locked_target_id = -1
         self._signature = None
         self._distractor_ids.clear()

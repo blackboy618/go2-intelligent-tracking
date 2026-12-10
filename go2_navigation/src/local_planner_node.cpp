@@ -90,6 +90,14 @@ std::vector<DynamicObstacle2D> parseObstacleClustersJson(
     }
     dyn.radius = rad;
     dyn.is_moving = true;
+    const double id = extractDouble(obj, "id", -1.0);
+    if (id >= 0.0 && id <= std::numeric_limits<int>::max()) {
+      dyn.id = static_cast<int>(id);
+    }
+    const double hits = extractDouble(obj, "hits", -1.0);
+    if (hits >= 0.0 && hits <= std::numeric_limits<int>::max()) {
+      dyn.hits = static_cast<int>(hits);
+    }
     out.push_back(dyn);
   }
   return out;
@@ -175,6 +183,8 @@ class LocalPlannerNode : public rclcpp::Node {
     auto reliable_cmd = rclcpp::QoS(5).reliable().durability_volatile();
 
     cmd_pub_ = create_publisher<geometry_msgs::msg::Twist>(planning_cmd_topic_, reliable_cmd);
+    parking_cmd_pub_ = create_publisher<geometry_msgs::msg::Twist>(
+        declare_parameter<std::string>("parking_cmd_topic", "/planning/parking_cmd_vel"), reliable_cmd);
     plan_pub_ = create_publisher<nav_msgs::msg::Path>(local_plan_topic_, reliable_qos);
     status_pub_ = create_publisher<std_msgs::msg::String>(status_topic_, reliable_qos);
 
@@ -265,7 +275,13 @@ class LocalPlannerNode : public rclcpp::Node {
   }
 
   void behaviorCallback(const go2_interfaces::msg::BehaviorState::ConstSharedPtr msg) {
+    const auto parked = go2_interfaces::msg::BehaviorState::STATE_PARKED;
+    if (behavior_state_ != msg->state && (behavior_state_ == parked || msg->state == parked)) {
+      parking_obstacles_.clear();
+      planner_.resetState();
+    }
     behavior_state_ = msg->state;
+    last_behavior_mono_ = monoSec();
     has_behavior_ = true;
   }
 
@@ -297,10 +313,21 @@ class LocalPlannerNode : public rclcpp::Node {
     latest_clusters_json_ = msg->data;
     last_clusters_mono_ = monoSec();
     has_clusters_ = true;
+    // Keep the parked prediction in odom across updates so moving the robot
+    // does not move a remembered obstacle in the opposite direction.
+    if (behavior_state_ == go2_interfaces::msg::BehaviorState::STATE_PARKED &&
+        msg->data.find("\"frame_id\":\"odom\"") != std::string::npos) {
+      parking_obstacles_.update(
+          parseObstacleClustersJson(msg->data, true, 0.0, 0.0, 0.0), this->now().seconds());
+    }
   }
 
   void controlLoop() {
     const double now_m = monoSec();
+    const bool parked = has_behavior_ &&
+        behavior_state_ == go2_interfaces::msg::BehaviorState::STATE_PARKED;
+    const bool parking = parked && planner_mode_ == PlannerMode::V2_DWA &&
+        (now_m - last_behavior_mono_) <= 0.60;
 
     // Check behavior state gating
     bool behavior_allows = true;
@@ -309,7 +336,7 @@ class LocalPlannerNode : public rclcpp::Node {
       behavior_allows =
           (s == go2_interfaces::msg::BehaviorState::STATE_TRACKING ||
            s == go2_interfaces::msg::BehaviorState::STATE_OCCLUDED_PREDICT ||
-           s == go2_interfaces::msg::BehaviorState::STATE_SEARCHING);
+           s == go2_interfaces::msg::BehaviorState::STATE_SEARCHING || parking);
     } else if (require_behavior_active_) {
       behavior_allows = false;
     }
@@ -354,7 +381,7 @@ class LocalPlannerNode : public rclcpp::Node {
     }
 
     // Check tracking command freshness
-    if (!has_cmd_ || (now_m - last_cmd_mono_) > cmd_timeout_sec_) {
+    if (!parking && (!has_cmd_ || (now_m - last_cmd_mono_) > cmd_timeout_sec_)) {
       planner_.resetState();
       publishZeroAndStatus("cmd_timeout", scan_metrics.omni_min_m, false);
       return;
@@ -367,6 +394,28 @@ class LocalPlannerNode : public rclcpp::Node {
 
     const std::vector<ObstaclePoint2D> static_obs = buildLocalObstaclePoints(
         scan_ranges, angle_min, angle_inc, range_min, range_max, extra_pts, cfg_);
+
+    if (parking) {
+      if (scan_ranges.empty() || !has_odom_ || (now_m - last_odom_mono_) > 0.60) {
+        publishCmd(Twist2D{}, "parking_sensor_unavailable", scan_metrics.omni_min_m, false, {}, true);
+        return;
+      }
+      auto risks = parking_obstacles_.predict(this->now().seconds());
+      const double c = std::cos(odom_yaw_);
+      const double s = std::sin(odom_yaw_);
+      for (auto& risk : risks) {
+        const double dx = risk.x - odom_x_;
+        const double dy = risk.y - odom_y_;
+        const double vx = risk.vx;
+        risk.x = c * dx + s * dy;
+        risk.y = -s * dx + c * dy;
+        risk.vx = c * vx + s * risk.vy;
+        risk.vy = -s * vx + c * risk.vy;
+      }
+      const auto out = planner_.computeParking(static_obs, risks, scan_metrics);
+      publishCmd(out.cmd, out.mode_used, out.min_clearance_m, out.bypass_active, out.trajectory, true);
+      return;
+    }
 
     std::vector<DynamicObstacle2D> dyn_obs;
     if (has_clusters_ && (now_m - last_clusters_mono_) <= clusters_timeout_sec_) {
@@ -402,12 +451,13 @@ class LocalPlannerNode : public rclcpp::Node {
       const std::string& mode_label,
       double min_clearance,
       bool bypass_active,
-      const std::vector<Pose2D>& traj) {
+      const std::vector<Pose2D>& traj,
+      bool parking = false) {
     geometry_msgs::msg::Twist tw;
     tw.linear.x = detail::clampFinite(cmd.vx, cfg_.vx_min, cfg_.vx_max);
     tw.linear.y = detail::clampFinite(cmd.vy, -cfg_.vy_max, cfg_.vy_max);
     tw.angular.z = detail::clampFinite(cmd.wz, -cfg_.wz_max, cfg_.wz_max);
-    cmd_pub_->publish(tw);
+    (parking ? parking_cmd_pub_ : cmd_pub_)->publish(tw);
 
     nav_msgs::msg::Path path;
     path.header.stamp = this->now();
@@ -485,9 +535,11 @@ class LocalPlannerNode : public rclcpp::Node {
 
   TargetGoal2D target_{};
   double last_target_mono_{0.0};
+  double last_behavior_mono_{0.0};
 
   uint8_t behavior_state_{0};
   bool has_behavior_{false};
+  ParkingObstacleMemory parking_obstacles_;
 
   std::vector<ObstaclePoint2D> cloud_obs_pts_;
   std::vector<ObstaclePoint2D> empty_pts_;
@@ -499,6 +551,7 @@ class LocalPlannerNode : public rclcpp::Node {
   bool has_clusters_{false};
 
   rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr cmd_pub_;
+  rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr parking_cmd_pub_;
   rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr plan_pub_;
   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr status_pub_;
 

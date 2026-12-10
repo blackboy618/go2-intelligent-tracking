@@ -8,6 +8,7 @@ uint8 STATE_SEARCHING=3
 uint8 STATE_PAUSED=4
 uint8 STATE_ESTOP=5
 uint8 STATE_FAULT=6
+uint8 STATE_PARKED=7
 uint8 state
 
 string state_name

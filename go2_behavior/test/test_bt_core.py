@@ -56,7 +56,7 @@ def test_tracking_bt_xml_is_valid_and_complete():
         'OccludedPredict',
         'SearchTarget',
         'SafetyHoldWait',
-        'SearchTimeoutIdle',
+        'SearchTimeout',
         'IdleAction',
     }
     assert expected.issubset(ids)
