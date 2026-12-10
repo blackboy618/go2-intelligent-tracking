@@ -140,6 +140,36 @@ def _evaluate_launch(launch_path: str, overrides: Dict[str, str]):
     return (nodes, includes), ld
 
 
+@pytest.mark.parametrize('explicit_imgsz, expected_imgsz, expected_margin', [
+    ('', '480', '0.35'),
+    ('480', '480', '0.35'),
+    ('640', '640', ''),
+])
+def test_kinematic_cpu_dynamic_profile(monkeypatch, explicit_imgsz, expected_imgsz, expected_margin):
+    pkg = get_package_share_directory('go2_bringup')
+    mod = _load_launch_module(os.path.join(pkg, 'launch', 'tracking_sim.launch.py'))
+    context = LaunchContext()
+    for arg in mod.generate_launch_description().get_launch_arguments():
+        if arg.default_value is not None:
+            context.launch_configurations[arg.name] = _eval_subst(arg.default_value, context)
+    context.launch_configurations.update(
+        world='tracking_dynamic', sim_mode='kinematic', perception_device='cpu',
+        perception_imgsz=explicit_imgsz, sim_camera_profile='standard',
+    )
+    included = {}
+    original_include = mod.include_launch
+
+    def capture_include(package, path, arguments):
+        included[package] = arguments
+        return original_include(package, path, arguments)
+
+    monkeypatch.setattr(mod, 'include_launch', capture_include)
+    monkeypatch.setattr(importlib.import_module('launch_helpers'), 'include_launch', capture_include)
+    mod._launch_setup(context)
+    assert included['go2_perception']['imgsz'] == expected_imgsz
+    assert included['go2_navigation'].get('dynamic_safety_margin_m', '') == expected_margin
+
+
 def test_master_config_and_rviz_exist_and_parse():
     pkg_bringup = get_package_share_directory('go2_bringup')
     cfg_path = os.path.join(pkg_bringup, 'config', 'tracking_system.yaml')

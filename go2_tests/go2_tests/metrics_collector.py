@@ -41,6 +41,10 @@ def _stamp_key(stamp: Any) -> Tuple[int, int]:
     return (int(stamp.sec), int(stamp.nanosec))
 
 
+def _stamp_sec(key: Tuple[int, int]) -> float:
+    return key[0] + key[1] * 1e-9
+
+
 @dataclass
 class SamplePoint:
     """Time-aligned telemetry sample captured during a benchmark window."""
@@ -50,6 +54,8 @@ class SamplePoint:
     odom_xyyaw: Optional[Tuple[float, float, float]] = None
     odom_speed: Optional[float] = None
     target_gt_xy: Optional[Tuple[float, float]] = None
+    distractor_gt_xy: Optional[Tuple[float, float]] = None
+    target_stamp_sec: Optional[float] = None
     target_dist: Optional[float] = None
     target_bearing: Optional[float] = None
     target_valid: bool = False
@@ -140,7 +146,10 @@ class BenchmarkMonitorNode(Node):
         }
         self.latest_odom: Optional[Tuple[float, float, float, float, float, float]] = None
         self.latest_target_gt: Optional[Tuple[float, float]] = None
+        self._target_gt_stamp_sec: Optional[float] = None
         self.latest_obstacles_gt: List[Tuple[float, float]] = []
+        self._obstacles_gt_stamp_sec: Optional[float] = None
+        self._actor_pose_pair: Optional[Tuple[float, Tuple[float, float], Tuple[float, float]]] = None
         self.latest_detections: Optional[TargetArray] = None
         self.latest_target: Optional[TargetState] = None
         self.latest_behavior: Optional[BehaviorState] = None
@@ -168,6 +177,7 @@ class BenchmarkMonitorNode(Node):
         self.cam_to_det_latencies_ms: List[float] = []
         self.det_to_fusion_latencies_ms: List[float] = []
         self.e2e_control_latencies_ms: List[float] = []
+        self._fused_distances: Dict[Tuple[int, int], float] = {}
         self.window_start_wall: Optional[float] = None
         self.window_start_sim: Optional[float] = None
 
@@ -216,13 +226,29 @@ class BenchmarkMonitorNode(Node):
         cmd_wz = self.latest_cmd_vel[2] if self.latest_cmd_vel else 0.0
         cmd_spd = math.hypot(self.latest_cmd_vel[0], self.latest_cmd_vel[1]) if self.latest_cmd_vel else 0.0
 
+        target_stamp_sec = None
+        if self.latest_target is not None:
+            target_stamp_sec = _stamp_sec(_stamp_key(self.latest_target.header.stamp))
+
+        target_gt_xy = self.latest_target_gt
+        distractor_gt_xy = None
+        if (
+            self._dynamic_radii
+            and self._actor_pose_pair is not None
+            and target_stamp_sec is not None
+            and abs(target_stamp_sec - self._actor_pose_pair[0]) <= 0.25
+        ):
+            _, target_gt_xy, distractor_gt_xy = self._actor_pose_pair
+
         self.samples.append(
             SamplePoint(
                 wall_sec=now_w,
                 sim_sec=now_s,
                 odom_xyyaw=odom_xyyaw,
                 odom_speed=odom_spd,
-                target_gt_xy=self.latest_target_gt,
+                target_gt_xy=target_gt_xy,
+                distractor_gt_xy=distractor_gt_xy,
+                target_stamp_sec=target_stamp_sec,
                 target_dist=float(self.latest_target.distance) if self.latest_target else None,
                 target_bearing=float(self.latest_target.bearing) if self.latest_target else None,
                 target_valid=bool(self.latest_target.distance_valid) if self.latest_target else False,
@@ -265,11 +291,25 @@ class BenchmarkMonitorNode(Node):
         with self._lock:
             self.counts['target_gt'] += 1
             self.latest_target_gt = (float(msg.pose.position.x), float(msg.pose.position.y))
+            self._target_gt_stamp_sec = _stamp_sec(_stamp_key(msg.header.stamp))
+            self._update_actor_pose_pair_locked()
 
     def _on_obstacles_gt(self, msg: PoseArray) -> None:
         with self._lock:
             self.counts['obstacles_gt'] += 1
             self.latest_obstacles_gt = [(float(p.position.x), float(p.position.y)) for p in msg.poses]
+            self._obstacles_gt_stamp_sec = _stamp_sec(_stamp_key(msg.header.stamp))
+            self._update_actor_pose_pair_locked()
+
+    def _update_actor_pose_pair_locked(self) -> None:
+        # Scenario 5 publishes the distractor first, stamped together with the target.
+        # Retain the previous complete pair while either topic delivers a newer pose.
+        stamp = self._target_gt_stamp_sec
+        if (
+            stamp is not None and stamp == self._obstacles_gt_stamp_sec
+            and self.latest_target_gt is not None and self.latest_obstacles_gt
+        ):
+            self._actor_pose_pair = (stamp, self.latest_target_gt, self.latest_obstacles_gt[0])
 
     def _on_detections(self, msg: TargetArray) -> None:
         now_w = time.monotonic()
@@ -296,6 +336,12 @@ class BenchmarkMonitorNode(Node):
             det_w = self._det_wall_by_stamp.get(key)
             img_w = self._img_wall_by_stamp.get(key)
             if self._recording:
+                distance = float(msg.distance)
+                if (
+                    msg.distance_valid and math.isfinite(distance) and distance > 0.0
+                    and self.window_start_sim is not None and _stamp_sec(key) >= self.window_start_sim
+                ):
+                    self._fused_distances[key] = distance
                 if det_w is not None and 0.0 <= (now_w - det_w) <= 2.0:
                     self.det_to_fusion_latencies_ms.append((now_w - det_w) * 1000.0)
                 if img_w is not None:
@@ -393,6 +439,7 @@ class BenchmarkMonitorNode(Node):
             dash_lat = list(self.dash_latency_ms)
             beh_hist = list(self.behavior_history)
             counts = dict(self.counts)
+            fused_distances = list(self._fused_distances.values())
 
         def _rate(ts: List[float]) -> float:
             if len(ts) < 2:
@@ -403,11 +450,7 @@ class BenchmarkMonitorNode(Node):
         def _mean(vals: List[float]) -> float:
             return round(sum(vals) / len(vals), 3) if vals else 0.0
 
-        valid_dist_errs = [
-            abs(s.target_dist - d_ref)
-            for s in samples
-            if s.target_valid and s.target_dist is not None and s.target_dist > 0.0
-        ]
+        valid_dist_errs = [abs(distance - d_ref) for distance in fused_distances]
         gt_surface_errs = [
             abs(math.hypot(s.target_gt_xy[0] - s.odom_xyyaw[0], s.target_gt_xy[1] - s.odom_xyyaw[1]) - target_radius_m - d_ref)
             for s in samples
@@ -445,8 +488,9 @@ class BenchmarkMonitorNode(Node):
             'perception_to_fusion_ms': _mean(lat_det_fus),
             'perception_to_control_ms': _mean(lat_e2e),
             'dashboard_latency_ms': _mean(dash_lat),
-            'avg_fused_distance_error_m': _mean(valid_dist_errs),
-            'max_fused_distance_error_m': round(max(valid_dist_errs), 3) if valid_dist_errs else 0.0,
+            'avg_fused_distance_error_m': _mean(valid_dist_errs) if valid_dist_errs else None,
+            'max_fused_distance_error_m': round(max(valid_dist_errs), 3) if valid_dist_errs else None,
+            'fused_distance_frames': len(valid_dist_errs),
             'avg_gt_surface_distance_error_m': _mean(gt_surface_errs),
             'avg_abs_bearing_rad': _mean(abs_bearings),
             'robot_displacement_m': round(disp_m, 3),

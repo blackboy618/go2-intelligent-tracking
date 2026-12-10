@@ -11,6 +11,7 @@
 #include "geometry_msgs/msg/point.hpp"
 #include "geometry_msgs/msg/transform_stamped.hpp"
 #include "go2_fusion/camera_lidar_fusion.hpp"
+#include "go2_fusion/point_cloud_layout.hpp"
 #include "go2_fusion/kalman_tracker.hpp"
 #include "go2_interfaces/msg/behavior_state.hpp"
 #include "go2_interfaces/msg/target_array.hpp"
@@ -182,6 +183,9 @@ class CameraLidarFusionNode : public rclcpp::Node {
   }
 
   void cloudCallback(const sensor_msgs::msg::PointCloud2::ConstSharedPtr msg) {
+    if (!hasPackedXyz(*msg)) {
+      return;
+    }
     CachedCloud entry;
     const double msg_sec = rclcpp::Time(msg->header.stamp).seconds();
     entry.stamp_sec = (msg_sec > 0.0) ? msg_sec : this->now().seconds();

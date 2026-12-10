@@ -44,7 +44,7 @@ def test_200ms_command_watchdog_zeros_output():
 def test_500ms_scan_timeout_and_optional_sensor_free_mode():
     cfg = _make_cfg(require_scan=True)
     sup = SafetySupervisorLogic(cfg)
-    metrics = ScanMetrics(front_min_m=3.0, omni_min_m=3.0)
+    metrics = ScanMetrics(front_min_m=3.0, omni_min_m=3.0, valid=True)
     sup.on_command_received(1.00, 0.35, 0.0, 0.0)
 
     # Fresh scan (<= 0.50s) permits movement
@@ -75,6 +75,33 @@ def test_500ms_scan_timeout_and_optional_sensor_free_mode():
     assert math.isclose(dec_free.vx, 0.25, abs_tol=1e-6)
 
 
+def test_malformed_scan_stops_and_valid_no_return_scan_recovers():
+    cfg = _make_cfg()
+    sup = SafetySupervisorLogic(cfg)
+    assert sup.on_command_received(1.0, 0.30, 0.10, 0.20)
+
+    def evaluate_scan(ranges, angle_increment=0.1):
+        metrics = compute_scan_metrics(ranges, 0.0, angle_increment, 0.15, 15.0, cfg)
+        return sup.evaluate(
+            now_mono=1.05, dt=0.02, scan_age_sec=0.0, has_scan=True, metrics=metrics
+        )
+
+    assert evaluate_scan([math.inf] * 36).vx > 0.0
+    assert not compute_scan_metrics([math.inf], 0.0, 0.1, 0.15, 15.0, cfg, angle_max=3.5).valid
+    for ranges, angle_increment in (
+        ([], 0.1),
+        ([math.nan] * 36, 0.1),
+        ([math.inf] + [math.nan] * 35, 0.1),
+        ([0.0] * 36, 0.1),
+        ([3.0] * 36, 0.0),
+    ):
+        decision = evaluate_scan(ranges, angle_increment)
+        assert not decision.safe_to_move
+        assert (decision.vx, decision.vy, decision.wz) == (0.0, 0.0, 0.0)
+
+    assert evaluate_scan([math.inf] * 36).vx > 0.0
+
+
 def test_directional_hysteresis_slowdown_stop_and_omni_stop():
     cfg = _make_cfg()
     sup = SafetySupervisorLogic(cfg)
@@ -89,33 +116,33 @@ def test_directional_hysteresis_slowdown_stop_and_omni_stop():
         )
 
     # 1. Clear -> RISK_NORMAL
-    dec = step(0.40, 0.0, 0.0, ScanMetrics(front_min_m=1.50, omni_min_m=1.50))
+    dec = step(0.40, 0.0, 0.0, ScanMetrics(front_min_m=1.50, omni_min_m=1.50, valid=True))
     assert dec.risk_level == RISK_NORMAL
     assert math.isclose(dec.vx, 0.40, abs_tol=1e-6)
 
     # 2. Enter slowdown (< 0.90m) -> RISK_SLOWDOWN
-    dec = step(0.40, 0.0, 0.0, ScanMetrics(front_min_m=0.75, omni_min_m=0.75))
+    dec = step(0.40, 0.0, 0.0, ScanMetrics(front_min_m=0.75, omni_min_m=0.75, valid=True))
     assert dec.risk_level == RISK_SLOWDOWN
     assert 0.0 < dec.vx < 0.40
     assert dec.safe_to_move is True
 
     # 3. Hysteresis hold inside [0.90, 1.02) stays in RISK_SLOWDOWN
-    dec = step(0.40, 0.0, 0.0, ScanMetrics(front_min_m=0.95, omni_min_m=0.95))
+    dec = step(0.40, 0.0, 0.0, ScanMetrics(front_min_m=0.95, omni_min_m=0.95, valid=True))
     assert dec.risk_level == RISK_SLOWDOWN
 
     # 4. Enter stop (< 0.46m) -> RISK_STOP
-    dec = step(0.40, 0.0, 0.0, ScanMetrics(front_min_m=0.42, omni_min_m=0.42))
+    dec = step(0.40, 0.0, 0.0, ScanMetrics(front_min_m=0.42, omni_min_m=0.42, valid=True))
     assert dec.risk_level == RISK_STOP
     assert dec.safe_to_move is False
     assert dec.vx == 0.0
 
     # 5. Hysteresis hold inside [0.46, 0.56) remains stopped
-    dec = step(0.40, 0.0, 0.0, ScanMetrics(front_min_m=0.52, omni_min_m=0.52))
+    dec = step(0.40, 0.0, 0.0, ScanMetrics(front_min_m=0.52, omni_min_m=0.52, valid=True))
     assert dec.risk_level == RISK_STOP
     assert dec.vx == 0.0
 
     # 6. Clear beyond 1.02m returns to RISK_NORMAL
-    dec = step(0.40, 0.0, 0.0, ScanMetrics(front_min_m=1.10, omni_min_m=1.10))
+    dec = step(0.40, 0.0, 0.0, ScanMetrics(front_min_m=1.10, omni_min_m=1.10, valid=True))
     assert dec.risk_level == RISK_NORMAL
     assert math.isclose(dec.vx, 0.40, abs_tol=1e-6)
 

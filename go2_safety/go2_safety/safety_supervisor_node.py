@@ -205,6 +205,7 @@ class SafetySupervisorNode(Node):
             msg.range_min,
             msg.range_max,
             self.cfg,
+            angle_max=msg.angle_max,
         )
         self._scan_mono = time.monotonic()
         self._has_scan = True

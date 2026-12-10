@@ -77,6 +77,18 @@ TEST(LidarScanProcessingTest, FiltersBodyBoxHeightOutliersAndProjects360And720) 
   EXPECT_NEAR(res.ranges[360], 2.0f, 0.03f);
 }
 
+TEST(LidarScanProcessingTest, DistinguishesAnInvalidCloudFromNoObstaclesInTheSlice) {
+  LidarFilterConfig cfg;
+  const float nan = std::numeric_limits<float>::quiet_NaN();
+  EXPECT_TRUE(processPointsToScan({}, cfg).ranges.empty());
+  EXPECT_TRUE(processPointsToScan({{nan, nan, nan}}, cfg).ranges.empty());
+
+  const auto floor_only = processPointsToScan({{2.0f, 0.0f, static_cast<float>(cfg.z_min) - 0.1f}}, cfg);
+  ASSERT_EQ(floor_only.ranges.size(), static_cast<size_t>(cfg.num_rays));
+  EXPECT_EQ(floor_only.valid_rays, 0u);
+  EXPECT_EQ(floor_only.ranges.front(), std::numeric_limits<float>::infinity());
+}
+
 TEST(LidarClusteringTest, DbscanRejectsNoiseAndTracksDynamicVelocity) {
   ObstacleClusterConfig cfg;
   cfg.voxel_size_m = 0.08;

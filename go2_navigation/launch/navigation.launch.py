@@ -1,3 +1,4 @@
+import math
 import os
 
 from ament_index_python.packages import get_package_share_directory
@@ -14,6 +15,13 @@ def _launch_setup(context, *args, **kwargs):
     use_sim_time_str = LaunchConfiguration('use_sim_time').perform(context).strip().lower()
     use_sim_time = use_sim_time_str == 'true'
     params_file = LaunchConfiguration('params_file').perform(context).strip()
+    overrides = {'use_sim_time': use_sim_time, 'planner_mode': planner_mode}
+    dynamic_margin = LaunchConfiguration('dynamic_safety_margin_m').perform(context).strip()
+    if dynamic_margin:
+        margin_m = float(dynamic_margin)
+        if not math.isfinite(margin_m) or margin_m < 0.0:
+            raise ValueError('dynamic_safety_margin_m must be a finite nonnegative distance')
+        overrides['dynamic_safety_margin_m'] = margin_m
 
     actions = [
         Node(
@@ -21,13 +29,7 @@ def _launch_setup(context, *args, **kwargs):
             executable='local_planner_node',
             name='local_planner_node',
             output='screen',
-            parameters=[
-                params_file,
-                {
-                    'use_sim_time': use_sim_time,
-                    'planner_mode': planner_mode,
-                },
-            ],
+            parameters=[params_file, overrides],
         )
     ]
 
@@ -67,6 +69,11 @@ def generate_launch_description():
             'params_file',
             default_value=default_params,
             description='Path to local_planner_params.yaml',
+        ),
+        DeclareLaunchArgument(
+            'dynamic_safety_margin_m',
+            default_value='',
+            description='Optional override for the moving-obstacle clearance margin in metres',
         ),
         OpaqueFunction(function=_launch_setup),
     ])

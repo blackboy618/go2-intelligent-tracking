@@ -270,6 +270,11 @@ class LocalPlannerNode : public rclcpp::Node {
   }
 
   void obstaclePointsCallback(const sensor_msgs::msg::PointCloud2::ConstSharedPtr msg) {
+    if (msg->data.empty()) {
+      cloud_obs_pts_.clear();
+      has_cloud_obs_ = false;
+      return;
+    }
     std::vector<ObstaclePoint2D> pts;
     pts.reserve(static_cast<size_t>(msg->width) * msg->height);
     try {
